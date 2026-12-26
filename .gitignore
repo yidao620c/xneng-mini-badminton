@@ -1,14 +1,20 @@
-# 依赖
+# macOS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# 依赖与构建产物
+miniprogram/node_modules/
 node_modules/
 
-# 本地环境与日志
+# WorkBuddy 本地工作区与平台生成文件（含本地记忆、应用映射等）
+.workbuddy/
+*.genie
+*.miora
+.wbapp_*
+
+# 环境变量、私钥与上传密钥
 .env
 .env.*
-!.env.example
-*.log
-.DS_Store
-
-# workbuddy 相关
-*.miora
-.workbuddy/
-.wbapp_*
+*.key
+private*.key
