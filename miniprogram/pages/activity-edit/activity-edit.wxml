@@ -1,0 +1,157 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking' || loading}}" class="state-box"><view class="state-title">正在加载发帖信息...</view></view>
+
+  <login-banner wx:elif="{{authState === 'signed-out'}}" bind:signedin="onSignedIn" />
+
+  <block wx:elif="{{noClub}}">
+    <view class="card state-box">
+      <view class="state-title">发帖前需要先有一个俱乐部</view>
+      <view class="state-desc">平台规则：只有俱乐部群主本人才能以俱乐部名义发布报名帖。创建俱乐部只需 30 秒。</view>
+      <button class="btn-primary go-club-btn" bindtap="goCreateClub">去创建俱乐部并发帖</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{errorMsg}}" class="error-banner">{{errorMsg}}</view>
+
+    <view class="card form-card">
+      <view class="section-label">基础信息</view>
+
+      <view class="field-block">
+        <text class="field-label">以哪个俱乐部名义发布（群主权限校验）</text>
+        <picker range="{{clubNames}}" value="{{clubIndex}}" bindchange="onClubChange">
+          <view class="picker-box">{{clubNames[clubIndex]}}<text class="arrow">›</text></view>
+        </picker>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">活动名称（必填）</text>
+        <input class="input-box" maxlength="60" placeholder="如：周五晚场双打 · 四小时畅打" value="{{title}}" data-field="title" bindinput="onInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">活动封面图片（上传至云端存储，选填）</text>
+        <view class="cover-picker" bindtap="chooseCover">
+          <image wx:if="{{coverPreview}}" src="{{coverPreview}}" class="cover-preview" mode="aspectFill" />
+          <view wx:else class="cover-empty">
+            <view class="plus-icon">+</view>
+            <text>{{uploading ? '正在上传云存储...' : '从相册选择活动图片'}}</text>
+          </view>
+          <view wx:if="{{coverPreview && !uploading}}" class="re-pick">点击更换</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-label">时间与名额</view>
+
+      <view class="time-grid">
+        <view class="time-cell">
+          <text class="field-label">活动日期</text>
+          <picker mode="date" start="{{minDate}}" value="{{date}}" bindchange="onDateChange">
+            <view class="picker-box">{{date}}</view>
+          </picker>
+        </view>
+        <view class="time-cell">
+          <text class="field-label">开始时间</text>
+          <picker mode="time" value="{{startTime}}" bindchange="onStartChange">
+            <view class="picker-box">{{startTime}}</view>
+          </picker>
+        </view>
+        <view class="time-cell">
+          <text class="field-label">结束时间</text>
+          <picker mode="time" value="{{endTime}}" bindchange="onEndChange">
+            <view class="picker-box">{{endTime}}</view>
+          </picker>
+        </view>
+      </view>
+
+<view class="field-block">
+          <text class="field-label">报名人数上限（报满后自动进入候补）</text>
+        <view class="stepper-row">
+          <view class="step-btn" data-delta="-1" bindtap="adjustCap">-</view>
+          <input class="cap-input" type="number" value="{{capacity}}" data-field="capacity" bindinput="onInput" />
+          <view class="step-btn" data-delta="1" bindtap="adjustCap">+</view>
+        </view>
+        <view class="preset-row">
+          <view wx:for="{{capPresets}}" wx:key="*this" class="preset-chip {{capacity === item ? 'preset-on' : ''}}" data-v="{{item}}" bindtap="setCap">{{item}} 人</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">每人活动费用（元，填 0 为免费局）</text>
+        <view class="fee-input-wrap">
+          <text class="yen">¥</text>
+          <input class="fee-input" type="digit" placeholder="35" value="{{feeYuan}}" data-field="feeYuan" bindinput="onInput" />
+          <text class="fee-unit">/ 人</text>
+        </view>
+        <view class="preset-row">
+          <view wx:for="{{feePresets}}" wx:key="value" class="preset-chip {{feeYuan === item.yuanText ? 'preset-on' : ''}}" data-v="{{item.value}}" bindtap="setFeePreset">{{item.label}}</view>
+        </view>
+        <view class="hint-text">费用仅作展示，由球友线下直接转给你，平台不代扣。</view>
+      </view>
+
+      <view class="offline-section">
+        <text class="field-label">群主收款微信号（已自动带入俱乐部默认微信号，可单场修改）</text>
+        <input class="input-box" maxlength="64" placeholder="填写你的个人微信号，供球友复制添加" value="{{payWechat}}" data-field="payWechat" bindinput="onInput" />
+        <view class="hint-text">球友复制微信号后去微信搜索添加你，备注昵称与活动名并核对金额后转账。请确保该微信号可被搜索添加。</view>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-label">羽毛球馆位置</view>
+
+      <view class="mode-tabs">
+        <view class="mode-tab {{venueMode === 'preset' ? 'mode-on' : ''}}" data-mode="preset" bindtap="onVenueMode">选择常用球馆</view>
+        <view class="mode-tab {{venueMode === 'custom' ? 'mode-on' : ''}}" data-mode="custom" bindtap="onVenueMode">地图选点球馆</view>
+      </view>
+
+      <view wx:if="{{venueMode === 'preset'}}" class="field-block">
+        <text class="field-label">球馆名称与位置</text>
+        <picker range="{{venueNames}}" value="{{venueIndex}}" bindchange="onVenueChange">
+          <view class="picker-box venue-pick">{{venueNames[venueIndex]}}<text class="arrow">›</text></view>
+        </picker>
+        <view class="hint-text">若列表没有目标球馆，请切换到「地图选点球馆」添加。</view>
+      </view>
+
+      <view wx:else>
+        <button class="btn-outline map-pick-btn" bindtap="chooseVenueOnMap">在地图上选择羽毛球馆</button>
+        <view wx:if="{{customCoordText}}" class="coord-ok">已获取坐标：{{customCoordText}}</view>
+        <view class="field-block" style="margin-top: 20rpx;">
+          <text class="field-label">羽毛球馆名称</text>
+          <input class="input-box" placeholder="如：XX 羽毛球馆" value="{{customVenueName}}" data-field="customVenueName" bindinput="onInput" />
+        </view>
+        <view class="field-block">
+          <text class="field-label">详细地址</text>
+          <input class="input-box" placeholder="点击地图选点后自动填充" value="{{customVenueAddress}}" data-field="customVenueAddress" bindinput="onInput" />
+        </view>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-label">水平要求与说明</view>
+
+      <view class="field-block">
+        <text class="field-label">羽毛球等级要求</text>
+        <input class="input-box" placeholder="不限等级" value="{{levelRequirement}}" data-field="levelRequirement" bindinput="onInput" />
+        <view class="preset-row">
+          <view wx:for="{{levelPresets}}" wx:key="*this" class="preset-chip {{levelRequirement === item ? 'preset-on' : ''}}" data-v="{{item}}" bindtap="setLevel">{{item}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">活动详情与费用说明</text>
+        <textarea class="textarea-box" maxlength="600" placeholder="介绍场地片数、双打轮换规则、费用包含项目（场地费/球费/球线费）、注意事项等" value="{{description}}" data-field="description" bindinput="onInput" />
+      </view>
+
+      <view class="rule-tip">
+        发布即表示确认以俱乐部群主身份负责本场活动。费用由球友线下直接付给群主；开场前 24 小时以上球友可自助取消（已转账的退款需线下自行退还）；满员进入候补，空位按序自动递补。
+      </view>
+
+      <button class="btn-primary publish-btn" disabled="{{submitting || uploading}}" loading="{{submitting}}" bindtap="onSubmit">
+        {{submitting ? '正在发布到云端...' : '发布活动报名帖'}}
+      </button>
+    </view>
+    <view class="page-bottom-safe"></view>
+  </block>
+</view>

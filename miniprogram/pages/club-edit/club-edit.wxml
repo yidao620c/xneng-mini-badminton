@@ -1,0 +1,59 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking'}}" class="state-box"><view class="state-title">正在检查登录状态...</view></view>
+
+  <login-banner wx:elif="{{authState === 'signed-out'}}" bind:signedin="onSignedIn" />
+
+  <block wx:else>
+    <view class="head-banner">
+      <view class="hb-tag">{{isEdit ? 'CLUB SETTINGS' : 'NEW CLUB'}}</view>
+      <view class="hb-title">{{isEdit ? '维护你的俱乐部' : '创建俱乐部，成为群主'}}</view>
+      <view class="hb-desc">创建成功后你将自动成为该俱乐部群主，只有俱乐部群主身份才能发布活动报名帖。</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="state-box"><view class="state-title">读取俱乐部资料...</view></view>
+
+    <block wx:else>
+    <view wx:if="{{errorMsg}}" class="error-banner">{{errorMsg}}</view>
+    <view class="card form-card">
+      <view class="field-block logo-block">
+        <text class="field-label">俱乐部头像 / Logo（选填）</text>
+        <view class="logo-picker" bindtap="chooseLogo">
+          <image wx:if="{{logoPreview}}" src="{{logoPreview}}" class="logo-img" mode="aspectFill" />
+          <view wx:else class="logo-placeholder">{{uploading ? '上传中' : '选图'}}</view>
+          <view class="logo-tip">{{uploading ? '正在上传到云存储...' : '点击上传 Logo（云端存储）'}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">俱乐部名称（必填）</text>
+        <input class="input-box" maxlength="40" placeholder="如：南山晚风羽毛球俱乐部" value="{{name}}" data-field="name" bindinput="onInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">常驻城市（选填）</text>
+        <input class="input-box" maxlength="20" placeholder="如：上海 / 深圳" value="{{city}}" data-field="city" bindinput="onInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">俱乐部介绍（选填）</text>
+        <textarea class="textarea-box" maxlength="300" placeholder="介绍一下俱乐部的打球时间、氛围和水平分布，方便球友了解" value="{{intro}}" data-field="intro" bindinput="onInput" />
+      </view>
+
+      <view class="offline-title">群主微信号（选填，发帖时自动带入）</view>
+      <view class="field-block">
+        <text class="field-label">群主个人微信号</text>
+        <input class="input-box" maxlength="64" placeholder="球友加你微信转账或联系退费用，如：yuqiu_wxid" value="{{contactWechat}}" data-field="contactWechat" bindinput="onInput" />
+        <view class="wechat-hint">建议填写常用、已开启「微信号搜索」且方便添加好友的微信号。</view>
+      </view>
+
+      <view class="rule-note">
+        费用线下结算说明：球友复制你的微信号、添加微信核实身份后，直接把钱转给你，平台不代收、不经手资金。若取消报名或取消活动时球友已转账，请群主自行线下退还，小程序只提供对账记录、不自动打款。
+      </view>
+
+      <button class="btn-primary submit-btn" disabled="{{submitting || uploading}}" loading="{{submitting}}" bindtap="onSubmit">
+        {{submitting ? '正在提交...' : (isEdit ? '保存修改' : (next === 'publish' ? '创建俱乐部并去发活动' : '创建俱乐部'))}}
+      </button>
+    </view>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,52 @@
+.page { padding: 24rpx; }
+
+.back-btn { margin-top: 28rpx; }
+
+.head-card { background: #13231D; color: #FFFFFF; border-radius: 26rpx; padding: 32rpx 28rpx; }
+.club-tag { color: #D8F34E; font-size: 23rpx; font-weight: 700; }
+.title { font-size: 36rpx; font-weight: 900; margin-top: 14rpx; line-height: 1.3; }
+.meta { color: rgba(255,255,255,0.75); font-size: 24rpx; margin-top: 10rpx; }
+.cancel-flag { margin-top: 18rpx; background: #C43B2B; color: #FFFFFF; font-size: 24rpx; font-weight: 700; padding: 10rpx 16rpx; border-radius: 12rpx; }
+
+.stat-grid { display: flex; gap: 16rpx; margin: 22rpx 0; }
+.stat-box { flex: 1; background: #FCFDFB; border: 2rpx solid #E4ECE5; border-radius: 22rpx; padding: 22rpx 14rpx; text-align: center; }
+.stat-num { font-size: 38rpx; font-weight: 900; color: #13231D; }
+.stat-num.orange { color: #B35B12; }
+.stat-num.green { color: #0B6B4F; font-size: 34rpx; }
+.stat-den { font-size: 22rpx; color: #84928A; font-weight: 600; }
+.stat-label { font-size: 23rpx; color: #68776F; margin-top: 6rpx; }
+
+.tabs-row { display: flex; background: #E5EDE7; border-radius: 20rpx; padding: 6rpx; margin-bottom: 22rpx; }
+.tab-item { flex: 1; text-align: center; font-size: 25rpx; font-weight: 700; color: #5B6D62; padding: 14rpx 0; border-radius: 14rpx; }
+.tab-on { background: #FFFFFF; color: #0B6B4F; }
+
+.member-card { margin-bottom: 18rpx; }
+.member-main { display: flex; align-items: center; }
+.m-avatar { width: 80rpx; height: 80rpx; border-radius: 50%; background: #E3F4EC; color: #0B6B4F; font-size: 32rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.m-avatar-wait { background: #FFF1DE; color: #B35B12; }
+.m-info { margin-left: 20rpx; flex: 1; min-width: 0; }
+.m-name-row { display: flex; align-items: center; gap: 10rpx; }
+.wl-badge { font-size: 20rpx; background: #FFF1DE; color: #B35B12; padding: 2rpx 10rpx; border-radius: 6rpx; font-weight: 700; }
+.m-name { font-size: 29rpx; font-weight: 800; }
+.m-sub { font-size: 23rpx; color: #68776F; margin-top: 6rpx; }
+.m-note { font-size: 22rpx; color: #7B8981; background: #F5F8F5; border-radius: 10rpx; padding: 8rpx 12rpx; margin-top: 10rpx; }
+.member-foot { display: flex; justify-content: flex-end; margin-top: 18rpx; padding-top: 16rpx; border-top: 2rpx solid #F1F5F1; }
+.cancel-one-btn { min-height: 66rpx; font-size: 24rpx; padding: 0 22rpx; }
+
+.danger-zone { margin-top: 32rpx; border-color: #F0C9C3; background: #FFF9F8; }
+.dz-title { font-size: 30rpx; font-weight: 900; color: #B33123; }
+.dz-desc { font-size: 24rpx; color: #7A5A55; margin: 12rpx 0 24rpx; line-height: 1.6; }
+.cancel-all-btn { width: 100%; }
+.already-cancel { text-align: center; font-size: 24rpx; color: #8C7B77; padding: 16rpx; background: #F6EFEE; border-radius: 14rpx; }
+.pay-toggle-btn { margin-right: 14rpx; font-size: 24rpx; }
+.member-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8rpx; }
+.refund-todo-card { margin: 24rpx 24rpx 0; padding: 28rpx; }
+.rt-title { font-size: 29rpx; font-weight: 900; color: #13231D; }
+.rt-sub { font-size: 23rpx; color: #C43B2B; margin-top: 10rpx; }
+.rt-empty { font-size: 24rpx; color: #8A978F; margin-top: 18rpx; }
+.rt-row { display: flex; align-items: center; justify-content: space-between; padding: 22rpx 0; border-top: 2rpx solid #EEF4EF; margin-top: 18rpx; }
+.rt-info { flex: 1; padding-right: 16rpx; }
+.rt-name { font-size: 27rpx; font-weight: 700; color: #13231D; }
+.rt-amt { color: #C43B2B; }
+.rt-reason { font-size: 22rpx; color: #7A8A80; margin-top: 6rpx; }
+.rt-btn { font-size: 23rpx; padding: 0 20rpx; line-height: 68rpx; margin: 0; flex-shrink: 0; }

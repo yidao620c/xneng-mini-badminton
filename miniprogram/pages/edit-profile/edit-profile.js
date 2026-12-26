@@ -1,0 +1,110 @@
+const { cloud } = require('../../utils/cloud');
+const { uploadImage, resolveSignedUrls } = require('../../utils/storage');
+
+const LEVELS = ['新手入门', 'L1 初级', 'L2 进阶', 'L3 中级', 'L4 中高级', 'L5 高级', '教练/专业级'];
+
+Page({
+  data: {
+    authState: 'checking',
+    loading: true,
+    levels: LEVELS,
+    levelIndex: 0,
+    nickname: '',
+    avatarPath: '',
+    avatarPreview: '',
+    city: '',
+    bio: '',
+    uploading: false,
+    submitting: false,
+    errorMsg: '',
+  },
+
+  onLoad() {
+    this.restore();
+  },
+
+  async restore() {
+    const session = await getApp().ensureSession();
+    if (!session || !session.user) {
+      this.setData({ authState: 'signed-out', loading: false });
+      return;
+    }
+    this.setData({ authState: 'signed-in' });
+    const profile = await getApp().getMyProfile(true);
+    let avatarPreview = '';
+    if (profile && profile.avatar_path) {
+      const map = await resolveSignedUrls([profile.avatar_path]);
+      avatarPreview = map[profile.avatar_path] || '';
+    }
+    const lvIdx = Math.max(0, LEVELS.indexOf(profile && profile.level ? profile.level : '新手入门'));
+    this.setData({
+      loading: false,
+      nickname: (profile && profile.nickname) || '',
+      avatarPath: (profile && profile.avatar_path) || '',
+      avatarPreview,
+      levelIndex: lvIdx,
+      city: (profile && profile.city) || '',
+      bio: (profile && profile.bio) || '',
+    });
+  },
+
+  onSignedIn() {
+    getApp().resetSession();
+    this.restore();
+  },
+
+  async onChooseAvatar(e) {
+    const tempPath = e.detail && e.detail.avatarUrl;
+    if (!tempPath) return;
+    this.setData({ avatarPreview: tempPath, uploading: true, errorMsg: '' });
+    try {
+      const path = await uploadImage(tempPath, 'user', 'avatars');
+      this.setData({ avatarPath: path, uploading: false });
+    } catch (err) {
+      this.setData({ uploading: false, errorMsg: (err && err.message) || '头像上传到云端失败' });
+    }
+  },
+
+  onNicknameInput(e) {
+    this.setData({ nickname: e.detail.value });
+  },
+
+  onLevelChange(e) {
+    this.setData({ levelIndex: Number(e.detail.value) });
+  },
+
+  onInput(e) {
+    const field = e.currentTarget.dataset.field;
+    this.setData({ [field]: e.detail.value });
+  },
+
+  async onSubmit(e) {
+    if (this.data.submitting || this.data.uploading) return;
+    const formNickname = e && e.detail && e.detail.value && e.detail.value.nickname;
+    const nickname = String(formNickname !== undefined ? formNickname : this.data.nickname).trim();
+    if (!nickname) {
+      wx.showToast({ title: '请点昵称框填入微信昵称', icon: 'none' });
+      return;
+    }
+    this.setData({ submitting: true, errorMsg: '' });
+    try {
+      const { data, error } = await cloud.database.rpc('upsert_my_profile', {
+        p_nickname: nickname,
+        p_avatar_path: this.data.avatarPath || null,
+        p_level: this.data.levels[this.data.levelIndex],
+        p_city: this.data.city.trim() || null,
+        p_bio: this.data.bio.trim() || null,
+      });
+      if (error) throw new Error(error.message || '保存失败');
+      getApp().resetProfile();
+      this.setData({ submitting: false });
+      wx.showToast({ title: '资料已保存到云端', icon: 'success' });
+      setTimeout(() => {
+        const pages = getCurrentPages();
+        if (pages.length > 1) wx.navigateBack();
+      }, 500);
+    } catch (err) {
+      this.setData({ submitting: false, errorMsg: (err && err.message) || '保存资料失败，请重试' });
+    }
+  },
+});

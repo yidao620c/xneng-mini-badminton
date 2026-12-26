@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "飞熊羽毛球",
+  "navigationBarBackgroundColor": "#E85D3F",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#FFF6F0",
+  "enablePullDownRefresh": true,
+  "usingComponents": {}
+}

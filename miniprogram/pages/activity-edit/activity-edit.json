@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "发布活动报名帖",
+  "usingComponents": {
+    "login-banner": "../../components/login-banner/login-banner"
+  }
+}

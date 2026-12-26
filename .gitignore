@@ -1,0 +1,14 @@
+# 依赖
+node_modules/
+
+# 本地环境与日志
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# workbuddy 相关
+*.miora
+.workbuddy/
+.wbapp_*

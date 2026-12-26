@@ -1,0 +1,101 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking'}}" class="state-box">
+    <view class="state-title">正在检查登录状态...</view>
+  </view>
+
+  <view wx:elif="{{authState === 'signed-out'}}" class="signed-wrap">
+    <view class="head-copy">
+      <view class="big-title">我的球局档案</view>
+      <view class="muted">登录后查看报名、候补顺位、缴费方式与线下退款对账</view>
+    </view>
+    <login-banner bind:signedin="onSignedIn" />
+  </view>
+
+  <block wx:else>
+    <view class="top-seg">
+      <view class="seg-item {{topTab === 'regs' ? 'seg-on' : ''}}" data-tab="regs" bindtap="switchTopTab">报名记录</view>
+      <view class="seg-item {{topTab === 'refunds' ? 'seg-on' : ''}}" data-tab="refunds" bindtap="switchTopTab">退款对账（{{refunds.length}}）</view>
+    </view>
+
+    <block wx:if="{{topTab === 'regs'}}">
+      <scroll-view scroll-x class="chip-scroll" enable-flex>
+        <view class="chip-row">
+          <view class="chip {{filter === 'all' ? 'chip-on' : ''}}" data-key="all" bindtap="setFilter">全部</view>
+          <view class="chip {{filter === 'confirmed' ? 'chip-on' : ''}}" data-key="confirmed" bindtap="setFilter">已报名</view>
+          <view class="chip {{filter === 'waitlist' ? 'chip-on' : ''}}" data-key="waitlist" bindtap="setFilter">候补</view>
+          <view class="chip {{filter === 'cancelled' ? 'chip-on' : ''}}" data-key="cancelled" bindtap="setFilter">已取消</view>
+        </view>
+      </scroll-view>
+
+      <view wx:if="{{loading}}" class="state-box"><view class="state-title">加载记录中...</view></view>
+
+      <view wx:elif="{{errorMsg}}" class="card state-box">
+        <view class="state-title">加载失败</view>
+        <view class="state-desc">{{errorMsg}}</view>
+        <button class="btn-primary retry-btn" bindtap="loadRecords">重新加载</button>
+      </view>
+
+      <view wx:elif="{{filteredList.length === 0}}" class="card state-box">
+        <view class="state-title">这里还没有记录</view>
+        <view class="state-desc">去首页看看附近的羽毛球局，选一个合适的场次报名吧</view>
+        <button class="btn-primary go-home-btn" bindtap="goHome">去找球局</button>
+      </view>
+
+      <view wx:else class="list-area">
+        <view wx:for="{{filteredList}}" wx:key="id" class="card reg-card">
+          <view class="row-between">
+            <text class="club-mini">{{item.clubName}}</text>
+            <text class="tag {{item.tagClass}}">{{item.statusLabel}}</text>
+          </view>
+          <view class="reg-title" data-id="{{item.activityId}}" bindtap="goDetail">{{item.title}}</view>
+          <view class="reg-meta">{{item.dateLabel}} {{item.timeRange}}</view>
+          <view class="reg-meta">球馆：{{item.venueName}}</view>
+
+          <view class="reg-fee-row">
+            <text>活动费用：{{item.amountText}}</text>
+            <text class="pay-pill {{item.payStatus === 'paid' ? 'pay-ok' : ''}}">{{item.payLabel}}</text>
+          </view>
+
+          <view wx:if="{{item.refundLabel}}" class="refund-inline">{{item.refundLabel}}</view>
+          <view wx:if="{{item.nearStartLocked}}" class="lock-tip">距开场不足 24 小时，不可自助取消；如需取消请联系群主</view>
+          <view wx:if="{{item.cancelReason}}" class="cancel-reason">原因：{{item.cancelReason}}</view>
+
+          <offline-pay-card wx:if="{{expandedPayRegId === item.id}}" wechat="{{item.payWechat}}" amount-text="{{item.amountText}}" />
+
+          <view class="card-actions">
+            <button wx:if="{{item.needOfflinePay || (item.isActive && item.payWechat)}}" class="btn-lime small-btn" data-regid="{{item.id}}" bindtap="togglePayCard">{{expandedPayRegId === item.id ? '收起微信号' : '查看/复制微信号'}}</button>
+            <button wx:else class="btn-ghost small-btn" data-id="{{item.activityId}}" bindtap="goDetail">活动详情</button>
+            <button wx:if="{{item.isActive && !item.actCancelled}}" class="btn-danger-outline small-btn" data-regid="{{item.id}}" bindtap="onCancel">{{item.status === 'waitlist' ? '退出候补' : '取消报名'}}</button>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="refund-summary card">
+        <view class="muted">待群主线下退还金额</view>
+        <view class="refund-sum-num">{{pendingRefundTotalText}}</view>
+        <view class="refund-note">这里不是自动退款流水，而是双方对账用的「应退清单」。若你已线下转账给群主、之后报名被取消，请拿着金额自行微信联系群主退还；平台不经手资金、不自动打款。群主线下退还并标记后，状态会更新为「已线下退还」。</view>
+      </view>
+
+      <view wx:if="{{loading}}" class="state-box"><view class="state-title">加载对账记录中...</view></view>
+      <view wx:elif="{{refunds.length === 0}}" class="card state-box">
+        <view class="state-title">暂无待对账的退款记录</view>
+        <view class="state-desc">只有你已被群主标记「已线下收款」的报名在取消后，才会在这里生成对账记录</view>
+      </view>
+      <view wx:else class="list-area">
+        <view wx:for="{{refunds}}" wx:key="id" class="card refund-card">
+          <view class="row-between">
+            <text class="refund-amt">{{item.amountText}}</text>
+            <text class="tag {{item.statusClass}}">{{item.statusLabel}}</text>
+          </view>
+          <view class="refund-reason">原因：{{item.reason}}</view>
+          <view class="refund-time">登记时间：{{item.createdLabel}}</view>
+          <view wx:if="{{item.remark}}" class="refund-remark">{{item.remark}}</view>
+          <button wx:if="{{!item.isDone}}" class="btn-ghost small-btn refund-contact-btn" data-id="{{item.activityId}}" bindtap="goDetail">去活动详情复制群主微信号</button>
+        </view>
+      </view>
+    </block>
+    <view class="page-bottom-safe"></view>
+  </block>
+</view>

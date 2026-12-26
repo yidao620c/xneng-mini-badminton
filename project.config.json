@@ -1,0 +1,27 @@
+{
+  "description": "飞熊羽毛球 - 羽毛球俱乐部活动报名与候补小程序",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "node_modules"
+      },
+      {
+        "type": "file",
+        "value": "package-lock.json"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "appid": "wx29cc3554089aa70c",
+  "projectname": "飞熊羽毛球",
+  "miniprogramRoot": "miniprogram/"
+}

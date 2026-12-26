@@ -1,0 +1,76 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking'}}" class="state-box"><view class="state-title">加载中...</view></view>
+
+  <view wx:elif="{{authState === 'signed-out'}}">
+    <view class="guest-hero">
+      <view class="guest-mark"><image class="guest-mark-img" src="/assets/brand-logo.png" mode="aspectFit" /></view>
+      <view class="guest-title">飞熊羽毛球</view>
+      <view class="guest-sub">找到附近球局，和球友痛快打一场</view>
+    </view>
+    <login-banner bind:signedin="onSignedIn" />
+    <view class="card feature-intro">
+      <view class="fi-title">球友与群主都能在这里</view>
+      <view class="fi-item">按定位查找最近的羽毛球馆活动</view>
+      <view class="fi-item">维护头像、昵称、羽毛球等级等个人资料</view>
+      <view class="fi-item">在线报名、满员候补、24 小时自助取消（费用线下结算）</view>
+      <view class="fi-item">创建俱乐部成为群主，发布并管理活动报名帖</view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="profile-hero">
+      <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" class="avatar-img" mode="aspectFill" bindtap="goEditProfile" />
+      <view wx:else class="avatar-placeholder">{{initial}}</view>
+      <view class="profile-info">
+        <view class="p-name">{{nickname}}</view>
+        <view class="p-tags">
+          <text class="lv-pill">{{level}}</text>
+          <text wx:if="{{city}}" class="city-pill">{{city}}</text>
+        </view>
+        <view class="p-bio">{{bio}}</view>
+      </view>
+      <view class="edit-btn" bindtap="goEditProfile">编辑资料</view>
+    </view>
+
+    <view class="menu-section card">
+      <view class="menu-title">我的球局</view>
+      <view class="menu-row" data-tab="regs" bindtap="goRecords">
+        <text>我的报名与候补记录</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu-row" data-tab="refunds" bindtap="goRecords">
+        <text>线下退款对账</text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+
+    <view class="menu-section card">
+      <view class="menu-title">俱乐部与组织</view>
+      <view class="menu-row" bindtap="goManage">
+        <text>俱乐部工作台（发报名帖 / 管名单）</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu-row" bindtap="goCreateClub">
+        <text>创建新俱乐部（成为群主）</text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+
+    <view class="menu-section card">
+      <view class="menu-title">规则与账号</view>
+      <view class="menu-row" bindtap="showPayAndRefundInfo">
+        <text>费用、24 小时取消与线下退款说明</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu-row" bindtap="showAbout">
+        <text>关于飞熊羽毛球</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu-row logout-row" bindtap="handleSignOut">
+        <text class="logout-text">退出登录</text>
+        <text></text>
+      </view>
+    </view>
+  </block>
+  <view class="page-bottom-safe"></view>
+</view>

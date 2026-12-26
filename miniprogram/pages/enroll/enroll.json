@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "活动报名",
+  "usingComponents": {
+    "login-banner": "../../components/login-banner/login-banner",
+    "offline-pay-card": "../../components/offline-pay-card/offline-pay-card"
+  }
+}

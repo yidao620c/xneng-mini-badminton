@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "创建俱乐部",
+  "usingComponents": {
+    "login-banner": "../../components/login-banner/login-banner"
+  }
+}

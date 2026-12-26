@@ -1,0 +1,65 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/records/records",
+    "pages/manage/manage",
+    "pages/profile/profile",
+    "pages/detail/detail",
+    "pages/enroll/enroll",
+    "pages/club-edit/club-edit",
+    "pages/activity-edit/activity-edit",
+    "pages/activity-admin/activity-admin",
+    "pages/edit-profile/edit-profile"
+  ],
+  "window": {
+    "navigationBarTitleText": "飞熊羽毛球",
+    "navigationBarBackgroundColor": "#0B6B4F",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F6F2",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#7A8780",
+    "selectedColor": "#0B6B4F",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "找球局",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/records/records",
+        "text": "报名记录",
+        "iconPath": "assets/tabbar/records.png",
+        "selectedIconPath": "assets/tabbar/records-active.png"
+      },
+      {
+        "pagePath": "pages/manage/manage",
+        "text": "俱乐部",
+        "iconPath": "assets/tabbar/manage.png",
+        "selectedIconPath": "assets/tabbar/manage-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "assets/tabbar/profile.png",
+        "selectedIconPath": "assets/tabbar/profile-active.png"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于按距离推荐你附近的羽毛球馆活动，以及活动导航"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

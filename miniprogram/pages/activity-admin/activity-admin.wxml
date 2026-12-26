@@ -1,0 +1,92 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state-box"><view class="state-title">正在加载报名管理...</view></view>
+
+  <view wx:elif="{{forbidden}}" class="card state-box">
+    <view class="state-title">仅俱乐部群主本人可访问</view>
+    <view class="state-desc">只有该活动所属俱乐部的群主才能管理报名名单或取消活动</view>
+    <button class="btn-primary back-btn" bindtap="goDetail">查看活动详情</button>
+  </view>
+
+  <view wx:elif="{{errorMsg}}" class="card state-box">
+    <view class="state-title">无法加载</view>
+    <view class="state-desc">{{errorMsg}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="head-card">
+      <view class="club-tag">{{clubName}} · 群主管理</view>
+      <view class="title">{{activity.title}}</view>
+      <view class="meta">{{dateLabel}} {{timeRange}}</view>
+      <view class="meta">球馆：{{activity.venueName}} · 费用：{{feeLabel}}（线下收）</view>
+      <view wx:if="{{activity.status === 'cancelled'}}" class="cancel-flag">该活动已整场取消</view>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat-box">
+        <view class="stat-num">{{confirmedCount}}<text class="stat-den">/{{activity.capacity}}</text></view>
+        <view class="stat-label">正式报名</view>
+      </view>
+      <view class="stat-box">
+        <view class="stat-num orange">{{waitlistCount}}</view>
+        <view class="stat-label">候补中</view>
+      </view>
+      <view class="stat-box">
+        <view class="stat-num green">{{paidTotalText}}</view>
+        <view class="stat-label">已确认线下收款</view>
+      </view>
+    </view>
+
+    <view class="tabs-row">
+      <view class="tab-item {{tab === 'confirmed' ? 'tab-on' : ''}}" data-tab="confirmed" bindtap="switchTab">正式（{{confirmedCount}}）</view>
+      <view class="tab-item {{tab === 'waitlist' ? 'tab-on' : ''}}" data-tab="waitlist" bindtap="switchTab">候补（{{waitlistCount}}）</view>
+      <view class="tab-item {{tab === 'cancelled' ? 'tab-on' : ''}}" data-tab="cancelled" bindtap="switchTab">已取消（{{cancelledCount}}）</view>
+    </view>
+
+    <view wx:if="{{shownList.length === 0}}" class="card state-box">
+      <view class="state-desc">当前分组暂无名单</view>
+    </view>
+
+    <view wx:else class="member-list">
+      <view wx:for="{{shownList}}" wx:key="id" class="card member-card">
+        <view class="member-main">
+          <view class="m-avatar {{item.status === 'waitlist' ? 'm-avatar-wait' : ''}}">{{item.initial}}</view>
+          <view class="m-info">
+            <view class="m-name-row">
+              <text wx:if="{{item.status === 'waitlist'}}" class="wl-badge">第 {{item.waitlistNo}} 位</text>
+              <text class="m-name">{{item.nickname}}</text>
+            </view>
+            <view class="m-sub">等级：{{item.level}} · {{item.payLabel}}（{{item.amountText}}）</view>
+            <view wx:if="{{item.note}}" class="m-note">备注：{{item.note}}</view>
+            <view wx:if="{{item.cancelReason}}" class="m-note">取消原因：{{item.cancelReason}}</view>
+          </view>
+        </view>
+        <view wx:if="{{item.status !== 'cancelled'}}" class="member-foot">
+          <button wx:if="{{item.payStatus === 'unpaid'}}" class="btn-lime pay-toggle-btn" data-regid="{{item.id}}" data-paid="1" bindtap="onTogglePay">确认已收款</button>
+          <button wx:elif="{{item.payStatus === 'paid'}}" class="btn-ghost pay-toggle-btn" data-regid="{{item.id}}" data-paid="0" bindtap="onTogglePay">标回未收款</button>
+          <button class="btn-danger-outline cancel-one-btn" data-regid="{{item.id}}" bindtap="onCancelOne">取消该报名</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="card refund-todo-card">
+      <view class="rt-title">线下退款待办（{{pendingRefunds.length}}）</view>
+      <view wx:if="{{pendingRefunds.length > 0}}" class="rt-sub">待退还合计：{{pendingRefundTotalText}} · 请先用个人微信转回球友，再点标记</view>
+      <view wx:if="{{pendingRefunds.length === 0}}" class="rt-empty">当前没有待线下退还的款项</view>
+      <view wx:for="{{pendingRefunds}}" wx:key="id" class="rt-row">
+        <view class="rt-info">
+          <view class="rt-name">{{item.nickname}} · <text class="rt-amt">{{item.amountText}}</text></view>
+          <view class="rt-reason">{{item.reason}}</view>
+        </view>
+        <button class="btn-primary rt-btn" data-rfid="{{item.id}}" bindtap="onMarkRefundDone">已退还，点标记</button>
+      </view>
+    </view>
+
+    <view class="danger-zone card">
+      <view class="dz-title">取消整个活动</view>
+      <view class="dz-desc">将取消全部未退出的正式报名与候补。已线下收的钱平台不会自动退，请在上方「线下退款待办」里逐笔自行退回并标记。</view>
+      <button wx:if="{{activity.status !== 'cancelled'}}" class="btn-danger-outline cancel-all-btn" disabled="{{busy}}" bindtap="onCancelWhole">取消整场活动</button>
+      <view wx:else class="already-cancel">本场活动已取消，无需重复操作</view>
+    </view>
+    <view class="page-bottom-safe"></view>
+  </block>
+</view>

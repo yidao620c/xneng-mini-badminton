@@ -1,0 +1,131 @@
+<view class="page">
+  <view class="hero">
+    <view class="court-net"></view>
+    <view class="court-service"></view>
+    <view class="hero-inner">
+      <view class="brand-row">
+        <view class="brand-mark"><image class="brand-mark-img" src="/assets/brand-logo.png" mode="aspectFit" /></view>
+        <view class="brand-text">
+          <view class="brand-name">飞熊羽毛球</view>
+          <view class="brand-slogan">业余球友的同城球局接龙平台</view>
+        </view>
+        <view class="club-pill" bindtap="goManage">俱乐部发帖</view>
+      </view>
+      <view class="hero-headline">今天下班，<text class="lime-text">去打球。</text></view>
+      <view class="hero-sub">按球馆距离找局，满员自动排队候补</view>
+    </view>
+  </view>
+
+  <view class="search-wrap">
+    <view class="search-card">
+      <view class="search-row">
+        <view class="search-icon">
+          <view class="mag-glass"></view>
+        </view>
+        <input class="search-input" placeholder="搜活动 / 俱乐部名称 / 羽毛球馆" placeholder-class="ph" value="{{keyword}}" bindinput="onKeywordInput" confirm-type="search" />
+        <view wx:if="{{keyword}}" class="clear-btn" bindtap="clearKeyword">×</view>
+        <picker mode="date" value="{{dateFilter}}" bindchange="onDateChange">
+          <view class="date-pill {{dateFilter ? 'date-active' : ''}}">{{dateFilterShort || '选日期'}}</view>
+        </picker>
+      </view>
+      <view wx:if="{{dateFilter}}" class="filter-clear-bar">
+        <text>已筛选日期 {{dateFilter}}</text>
+        <text class="link-green" bindtap="clearDate">清除日期</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-x class="chip-scroll" enable-flex>
+      <view class="chip-row">
+        <view wx:for="{{quickFilters}}" wx:key="key" class="chip {{quickFilter === item.key ? 'chip-on' : ''}}" data-key="{{item.key}}" bindtap="setQuickFilter">{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="loc-bar">
+      <view class="loc-btn {{sortByDistance && location ? 'loc-on' : ''}}" bindtap="toggleSort">
+        <view class="loc-dot"></view>
+        <text>{{locating ? '正在定位...' : locationLabel}}</text>
+      </view>
+      <text class="count-text">共 {{totalCount}} 场球局</text>
+    </view>
+  </view>
+
+  <view class="list-wrap">
+    <view wx:if="{{loading}}" class="state-box">
+      <view class="loading-ring"></view>
+      <view class="state-title">正在为你找球局...</view>
+    </view>
+
+    <view wx:elif="{{errorMsg}}" class="card state-box">
+      <view class="state-title">活动加载失败</view>
+      <view class="state-desc">{{errorMsg}}</view>
+      <button class="btn-primary retry-btn" bindtap="loadActivities">重新加载</button>
+    </view>
+
+    <view wx:elif="{{activities.length === 0}}" class="card state-box">
+      <view class="empty-badge">无</view>
+      <view class="state-title">暂时没有匹配的球局</view>
+      <view class="state-desc">换个日期或关键词试试，也可以创建俱乐部发布第一场活动</view>
+      <view class="empty-actions">
+        <button class="btn-ghost empty-btn" bindtap="resetFilters">清除筛选</button>
+        <button class="btn-primary empty-btn" bindtap="goCreate">创建俱乐部</button>
+      </view>
+    </view>
+
+    <view wx:else>
+      <view wx:for="{{activities}}" wx:key="id" class="act-card" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="act-top">
+          <view class="date-group">
+            <text wx:if="{{item.dayTag}}" class="day-tag">{{item.dayTag}}</text>
+            <text class="date-text">{{item.dateLabel}}</text>
+            <text class="time-text">{{item.timeRange}}</text>
+          </view>
+          <view wx:if="{{item.remaining > 0 && item.remaining <= 3}}" class="tag tag-orange">仅剩 {{item.remaining}} 位</view>
+          <view wx:elif="{{item.remaining === 0}}" class="tag tag-red">已满 · 可候补</view>
+          <view wx:else class="tag tag-green">报名中</view>
+        </view>
+
+        <view class="act-title-row">
+          <text class="act-title">{{item.title}}</text>
+        </view>
+
+        <view class="club-line">
+          <text class="mini-badge">俱</text>
+          <text class="club-name">{{item.clubName}}</text>
+          <text wx:if="{{item.isDemo}}" class="demo-flag">示例活动</text>
+        </view>
+
+        <view class="progress-track">
+          <view class="progress-fill {{item.remaining === 0 ? 'fill-full' : ''}}" style="width: {{item.progressPercent}}%"></view>
+        </view>
+        <view class="progress-meta">
+          <text>已报 {{item.confirmedCount}}/{{item.capacity}} 人</text>
+          <text wx:if="{{item.waitlistCount > 0}}" class="wl-text">候补 {{item.waitlistCount}} 人</text>
+          <text wx:else>{{item.levelRequirement}}</text>
+        </view>
+
+        <view class="act-footer">
+          <view class="fee-wrap">
+            <text class="fee-label">{{item.feeLabel}}</text>
+            <text class="fee-sub">{{item.feeCents > 0 ? '费用/人 · 线下付' : '免费局'}}</text>
+          </view>
+          <view class="venue-wrap">
+            <view class="venue-name">{{item.venueName}}</view>
+            <view class="venue-sub">
+              <text>{{item.district}}</text>
+              <text wx:if="{{item.distanceText}}" class="dist-tag">距你 {{item.distanceText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="publish-banner card" bindtap="goManage">
+        <view>
+          <view class="banner-title">你是群主 / 组织者？</view>
+          <view class="banner-desc">创建俱乐部即可发布报名帖、留收款方式与自动候补</view>
+        </view>
+        <view class="banner-arrow">去发布 →</view>
+      </view>
+    </view>
+    <view class="page-bottom-safe"></view>
+  </view>
+</view>

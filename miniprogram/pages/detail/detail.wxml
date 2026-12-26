@@ -1,0 +1,160 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state-box">
+    <view class="loading-ring"></view>
+    <view class="state-title">正在加载活动详情...</view>
+  </view>
+
+  <view wx:elif="{{errorMsg}}" class="state-box">
+    <view class="card error-card">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorMsg}}</view>
+      <button class="btn-primary retry-btn" bindtap="goBackHome">返回活动首页</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{coverUrl}}" class="cover-wrap" bindtap="previewCover">
+      <image src="{{coverUrl}}" mode="aspectFill" class="cover-img" />
+      <view class="cover-badge">{{activity.clubs && activity.clubs.name ? activity.clubs.name : club.name}}</view>
+    </view>
+
+    <view wx:if="{{activity.status === 'cancelled'}}" class="cancel-banner">
+      该活动已被群主取消，报名已关闭。若你已线下转账给群主，请自行联系群主退回费用。
+    </view>
+
+    <view class="head-section">
+      <view class="tag-row">
+        <text class="tag tag-green">{{club.name}}</text>
+        <text wx:if="{{activity.isDemo}}" class="tag tag-grey">平台示例</text>
+        <text class="tag tag-lime">{{activity.levelRequirement}}</text>
+      </view>
+      <view class="title">{{activity.title}}</view>
+      <view class="owner-bar">
+        <view>群主发起 · {{club.name}}</view>
+        <view wx:if="{{isOwner}}" class="owner-chip">我是群主</view>
+      </view>
+    </view>
+
+    <view class="info-grid-wrap">
+      <view class="info-card">
+        <view class="info-item">
+          <view class="info-k">活动时间</view>
+          <view class="info-v">{{activity.dateLabel}}</view>
+          <view class="info-sub">{{activity.timeRange}}</view>
+        </view>
+        <view class="info-divider"></view>
+        <view class="info-item">
+          <view class="info-k">活动费用 / 人</view>
+          <view class="info-v fee-v">{{feeLabel}}</view>
+          <view class="info-sub">{{activity.feeCents > 0 ? '线下直接付给群主' : '免费局'}}</view>
+        </view>
+      </view>
+
+      <view class="card quota-card">
+        <view class="row-between">
+          <text class="section-title">名额与候补</text>
+          <text class="quota-num">{{confirmedCount}}<text class="quota-den"> / {{activity.capacity}} 人</text></text>
+        </view>
+        <view class="track">
+          <view class="fill" style="width: {{progressPercent}}%"></view>
+        </view>
+        <view class="quota-meta">
+          <text>{{remaining > 0 ? '剩余 ' + remaining + ' 个正式名额' : '正式名额已满，报名将进入候补队列'}}</text>
+          <text wx:if="{{waitlistCount > 0}}" class="wl-count">候补 {{waitlistCount}} 人</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-block card">
+      <view class="section-title">活动说明</view>
+      <view class="desc-text">{{activity.description || '俱乐部尚未填写活动补充说明，可报名后关注群内通知。'}}</view>
+      <view class="rule-strip">
+        <view class="rule-item"><text class="rule-dot"></text>费用线下直接付给群主，平台不代收不担保</view>
+        <view class="rule-item"><text class="rule-dot"></text>开场前 24 小时以上可自助取消（不足 24h 联系群主）</view>
+        <view class="rule-item"><text class="rule-dot"></text>满员进入候补，名额空出自动按序递补；退款线下自理</view>
+      </view>
+    </view>
+
+    <view wx:if="{{showOfflinePay}}" class="section-block">
+      <offline-pay-card wechat="{{payWechat}}" amount-text="{{payFeeText}}" />
+    </view>
+
+    <view class="section-block card">
+      <view class="row-between">
+        <text class="section-title">球馆与导航</text>
+        <text class="district-tag">{{venue.district}}</text>
+      </view>
+      <view class="venue-name">{{venue.name}}</view>
+      <view class="venue-address">{{venue.address}}</view>
+
+      <map wx:if="{{markers.length > 0}}" id="venueMap" class="venue-map" latitude="{{venue.latitudeNum}}" longitude="{{venue.longitudeNum}}" scale="{{16}}" markers="{{markers}}" show-location="{{false}}"></map>
+
+      <view class="nav-btns">
+        <button class="nav-btn nav-wechat" bindtap="openWechatNav">
+          <text class="nav-t">微信地图</text>
+          <text class="nav-s">内置导航</text>
+        </button>
+        <button class="nav-btn nav-amap" bindtap="openAmap">
+          <text class="nav-t">高德地图</text>
+          <text class="nav-s">复制导航链接</text>
+        </button>
+        <button class="nav-btn nav-baidu" bindtap="openBaidu">
+          <text class="nav-t">百度地图</text>
+          <text class="nav-s">复制导航链接</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="section-block card">
+      <view class="row-between">
+        <text class="section-title">正式报名名单（{{confirmedCount}}）</text>
+        <text class="muted">按报名时间</text>
+      </view>
+      <view wx:if="{{confirmedList.length === 0}}" class="roster-empty">还没有球友报名，快来抢沙发～</view>
+      <view class="roster-grid">
+        <view wx:for="{{confirmedList}}" wx:key="id" class="roster-person">
+          <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" class="avatar" mode="aspectFill" />
+          <view wx:else class="avatar avatar-text">{{item.initial}}</view>
+          <view class="p-name">{{item.nickname}}</view>
+          <view class="p-level">{{item.level}}</view>
+        </view>
+      </view>
+
+      <view wx:if="{{waitlistList.length > 0}}" class="wl-section">
+        <view class="wl-title">候补队列（{{waitlistCount}}）</view>
+        <view wx:for="{{waitlistList}}" wx:key="id" class="wl-row">
+          <text class="wl-no">第 {{item.seq}} 位</text>
+          <text class="wl-name">{{item.nickname}}</text>
+          <text class="muted">{{item.level}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{myReg && myReg.status !== 'cancelled'}}" class="section-block my-status card">
+      <view class="row-between">
+        <view>
+          <view class="section-title">{{myRegStatusText}}</view>
+          <view class="muted my-status-sub">收款状态：{{myPayText}}</view>
+        </view>
+        <text class="tag {{myReg.status === 'waitlist' ? 'tag-orange' : 'tag-green'}}">{{myReg.status === 'waitlist' ? '候补中' : '已报名'}}</text>
+      </view>
+      <view wx:if="{{selfCancelHint}}" class="self-hint">{{selfCancelHint}}</view>
+      <view class="my-actions">
+        <button class="btn-danger-outline my-act-btn" bindtap="onCancelMyReg">{{myReg.status === 'waitlist' ? '退出候补' : '取消报名'}}</button>
+      </view>
+    </view>
+
+    <view class="page-bottom-safe"></view>
+
+    <view class="bottom-bar">
+      <view class="bar-price">
+        <view class="bar-price-num">{{feeLabel}}</view>
+        <view class="bar-price-sub">{{remaining > 0 ? '剩余 ' + remaining + ' 位' : '满员可候补'}}</view>
+      </view>
+      <button wx:if="{{isOwner}}" class="btn-outline bar-btn admin-bar-btn" bindtap="goAdmin">管理活动</button>
+      <button wx:if="{{activity.status !== 'published' || isStarted}}" class="btn-primary bar-btn main-bar-btn" disabled>{{isStarted ? '报名已截止' : '活动已取消'}}</button>
+      <button wx:elif="{{myReg && myReg.status !== 'cancelled'}}" class="btn-ghost bar-btn main-bar-btn" bindtap="goEnroll">查看我的报名</button>
+      <button wx:else class="btn-primary bar-btn main-bar-btn" bindtap="goEnroll">{{remaining > 0 ? '在线报名' : '名额已满 · 去候补'}}</button>
+    </view>
+  </block>
+</view>

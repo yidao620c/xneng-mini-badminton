@@ -1,0 +1,95 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking'}}" class="state-box">
+    <view class="state-title">正在检查登录状态...</view>
+  </view>
+
+  <view wx:elif="{{authState === 'signed-out'}}" class="signed-wrap">
+    <view class="hero-card">
+      <view class="hero-eyebrow">CLUB OWNER</view>
+      <view class="hero-title">先建俱乐部，<text>再以群主身份发活动</text></view>
+      <view class="hero-steps">
+        <view class="step">1. 创建俱乐部，自动成为群主</view>
+        <view class="step">2. 发布活动帖，指定人数、活动费用与收款微信号</view>
+        <view class="step">3. 满员自动排队候补，空位自动递补</view>
+        <view class="step">4. 可确认线下收款、取消单人或整场活动（费用线下退）</view>
+      </view>
+    </view>
+    <login-banner bind:signedin="onSignedIn" />
+  </view>
+
+  <block wx:else>
+    <view class="work-head">
+      <view>
+        <view class="head-eyebrow">群主工作台</view>
+        <view class="head-title">我的俱乐部</view>
+      </view>
+      <button class="btn-lime publish-top-btn" bindtap="onTopPublish">+ 发报名帖</button>
+    </view>
+
+    <view wx:if="{{loading}}" class="state-box"><view class="state-title">加载工作台数据...</view></view>
+
+    <view wx:elif="{{errorMsg}}" class="card state-box">
+      <view class="state-title">加载失败</view>
+      <view class="state-desc">{{errorMsg}}</view>
+      <button class="btn-primary retry-btn" bindtap="loadManage">重试</button>
+    </view>
+
+    <block wx:else>
+      <view wx:if="{{clubs.length === 0}}" class="card create-empty">
+        <view class="empty-icon">俱</view>
+        <view class="state-title">你还没有俱乐部</view>
+        <view class="state-desc">必须先创建一个俱乐部成为群主，才能在平台发布羽毛球活动报名帖</view>
+        <button class="btn-primary create-club-btn" bindtap="createClub">立即创建俱乐部</button>
+      </view>
+
+      <view wx:else>
+        <view class="club-card card" wx:for="{{clubs}}" wx:key="id">
+          <view class="club-head">
+            <image wx:if="{{item.logoUrl}}" src="{{item.logoUrl}}" class="club-logo" mode="aspectFill" />
+            <view wx:else class="club-logo logo-text">{{item.initial}}</view>
+            <view class="club-meta">
+              <view class="club-name">{{item.name}}</view>
+              <view class="club-city">{{item.city || '同城羽毛球俱乐部'}} · 我是群主</view>
+            </view>
+            <view class="club-edit" data-id="{{item.id}}" bindtap="editClub">编辑</view>
+          </view>
+          <view class="club-intro">{{item.intro}}</view>
+          <view class="club-actions">
+            <button class="btn-primary club-act-btn" data-clubid="{{item.id}}" bindtap="publishForClub">以本俱乐部发活动</button>
+          </view>
+        </view>
+
+        <view class="plus-club-row" bindtap="createClub">+ 再创建一个俱乐部</view>
+      </view>
+
+      <view class="section-head">
+        <text class="section-title">我发布的活动（{{myActivities.length}}）</text>
+      </view>
+
+      <view wx:if="{{myActivities.length === 0}}" class="card no-act">
+        <text class="muted">暂无你发布的活动。点击上方「+ 发报名帖」发布第一场活动。</text>
+      </view>
+
+      <block wx:else>
+        <view class="act-card card" wx:for="{{myActivities}}" wx:key="id">
+          <view class="row-between">
+            <text class="mini-club">{{item.clubName}}</text>
+            <text class="tag {{item.tagClass}}">{{item.statusLabel}}</text>
+          </view>
+          <view class="act-title" data-id="{{item.id}}" bindtap="goDetail">{{item.title}}</view>
+          <view class="act-meta">{{item.dateLabel}} {{item.timeRange}} · {{item.venueName}}</view>
+          <view class="act-stats">
+            <text>正式 {{item.confirmedCount}}/{{item.capacity}}</text>
+            <text class="wl">候补 {{item.waitlistCount}}</text>
+            <text class="fee">{{item.feeText}}</text>
+          </view>
+          <view class="act-btns">
+            <button class="btn-ghost act-btn" data-id="{{item.id}}" bindtap="goDetail">活动页</button>
+            <button class="btn-primary act-btn" data-id="{{item.id}}" bindtap="goAdmin">名单与取消管理</button>
+          </view>
+        </view>
+      </block>
+    </block>
+    <view class="page-bottom-safe"></view>
+  </block>
+</view>

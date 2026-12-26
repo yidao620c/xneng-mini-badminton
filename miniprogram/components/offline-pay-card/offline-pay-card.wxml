@@ -1,0 +1,25 @@
+<view class="pay-card">
+  <view class="pc-head">
+    <view class="pc-title">线下缴费给群主</view>
+    <view wx:if="{{amountText}}" class="pc-amt">{{amountText}} / 人</view>
+  </view>
+
+  <view wx:if="{{!wechat}}" class="pc-empty">
+    群主暂未留下微信号，请先通过俱乐部或球局群联系群主获取微信号。
+  </view>
+
+  <block wx:else>
+    <view class="pc-wx-row">
+      <view class="pc-wx-info">
+        <view class="pc-wx-label">群主微信号</view>
+        <view class="pc-wx-id">{{wechat}}</view>
+      </view>
+      <view class="pc-copy-btn" bindtap="copyWechat">复制微信号</view>
+    </view>
+    <view class="pc-steps">复制后打开微信粘贴搜索添加群主，备注「昵称 + 活动名」，与群主核对金额后再转账。</view>
+  </block>
+
+  <view class="pc-note">
+    费用由你直接转账给群主个人，平台不代收、不经手资金，也不提供支付担保。取消报名后若已付款，请自行联系群主线下退回。转账前请先与群主核对身份和金额。
+  </view>
+</view>

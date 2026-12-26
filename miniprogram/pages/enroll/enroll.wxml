@@ -1,0 +1,108 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking'}}" class="state-box">
+    <view class="state-title">正在检查登录状态...</view>
+  </view>
+
+  <view wx:elif="{{authState === 'signed-out'}}" class="signed-out-wrap">
+    <view class="pre-head">
+      <view class="pre-title">报名前先登录</view>
+      <view class="pre-desc">登录后即可确认个人信息、提交报名并在「报名记录」中跟踪名额与候补状态</view>
+    </view>
+    <login-banner bind:signedin="onSignedIn" />
+  </view>
+
+  <block wx:elif="{{result}}">
+    <view class="result-wrap">
+      <view class="card result-card">
+        <view class="result-badge {{result.isWaitlist ? 'result-wait' : ''}}">{{result.isWaitlist ? '候' : '成'}}</view>
+        <view class="result-title">{{result.isWaitlist ? '已进入候补队列' : '报名成功，锁定球位'}}</view>
+        <view class="result-msg">{{result.message}}</view>
+
+        <view class="result-summary">
+          <view class="rs-row">
+            <text>活动名称</text>
+            <text class="rs-v">{{activity.title}}</text>
+          </view>
+          <view class="rs-row">
+            <text>活动时间</text>
+            <text class="rs-v">{{dateLabel}} {{timeRange}}</text>
+          </view>
+          <view class="rs-row">
+            <text>{{result.isWaitlist ? '候补序号' : '活动费用'}}</text>
+            <text class="rs-v green">{{result.isWaitlist ? '第 ' + result.waitlistNo + ' 位' : result.feeText}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{result.needOfflinePay}}" class="pay-card-space">
+          <offline-pay-card wechat="{{payWechat}}" amount-text="{{result.feeText}}" />
+          <view class="after-pay-tip">转账后建议微信留言告知群主你的昵称，方便群主核对后标记「已收款」。</view>
+        </view>
+        <view wx:elif="{{result.isWaitlist}}" class="prepay-notice neutral">
+          有球友取消或群主释放名额时，系统将按候补顺序自动递补。候补期间无需先转账，转为正式名额后再线下付给群主。
+        </view>
+
+        <button class="btn-primary action-btn" bindtap="goRecords">查看我的报名记录</button>
+        <button class="btn-ghost action-btn" bindtap="goDetail">返回活动详情</button>
+      </view>
+    </view>
+  </block>
+
+  <view wx:else class="form-wrap">
+    <view wx:if="{{errorMsg}}" class="error-banner">{{errorMsg}}</view>
+
+    <view wx:if="{{loading}}" class="state-box">
+      <view class="state-title">正在加载活动信息...</view>
+    </view>
+
+    <block wx:elif="{{activity}}">
+      <view class="card summary-card">
+        <view class="tag tag-green">{{clubName}}</view>
+        <view class="sum-title">{{activity.title}}</view>
+        <view class="sum-line">时间：{{dateLabel}} {{timeRange}}</view>
+        <view class="sum-line">球馆：{{venueName}}</view>
+        <view class="sum-line">要求：{{activity.levelRequirement}}</view>
+      </view>
+
+      <view class="card form-card">
+        <view class="section-title">报名人信息</view>
+        <view class="person-row">
+          <view class="person-left">
+            <view class="person-name">{{profile && profile.nickname ? profile.nickname : '羽毛球友'}}</view>
+            <view class="muted">{{profile && profile.level ? profile.level : '新手入门'}}{{profile && profile.city ? ' · ' + profile.city : ''}}</view>
+          </view>
+          <text class="edit-link" bindtap="goEditProfile">修改资料</text>
+        </view>
+
+        <view class="fee-box">
+          <view>
+            <view class="fee-k">每人活动费用</view>
+            <view class="fee-desc">线下直接付给群主，平台不经手</view>
+          </view>
+          <view class="fee-num">{{feeText}}</view>
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">报名备注（选填）</text>
+          <input class="input-box" maxlength="80" placeholder="如：自带球拍 / 希望固定搭档" value="{{note}}" bindinput="onNoteInput" />
+        </view>
+
+        <view wx:if="{{activity.status !== 'published'}}" class="quota-alert alert-red">该活动已取消，无法继续报名。</view>
+        <view wx:elif="{{remaining === 0}}" class="quota-alert alert-orange">
+          本场 {{activity.capacity}} 个正式名额已满（当前已有 {{waitlistCount}} 人候补）。提交后将进入候补队列，有名额空出时按顺序自动递补。
+        </view>
+        <view wx:else class="quota-alert alert-green">
+          当前剩余 {{remaining}} 个正式名额，提交后直接进入正式报名名单。
+        </view>
+
+        <view class="agree-row" bindtap="toggleAgree">
+          <view class="checkbox {{agreed ? 'checkbox-on' : ''}}">{{agreed ? '✓' : ''}}</view>
+          <view class="agree-text">我已了解：费用通过复制群主微信号、添加微信核实后直接线下转账给群主，平台不经手资金也不负责打款退款；开场前 24 小时以上可自助取消，不足 24 小时请联系群主取消；已线下转账的取消退款需自行与群主协商。</view>
+        </view>
+
+        <button class="btn-primary submit-btn" loading="{{submitting}}" disabled="{{submitting || activity.status !== 'published'}}" bindtap="onSubmit">
+          {{submitting ? '正在提交...' : (remaining > 0 ? '确认报名' : '提交候补申请')}}
+        </button>
+      </view>
+    </block>
+  </view>
+</view>

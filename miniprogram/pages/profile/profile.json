@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "我的",
+  "usingComponents": {
+    "login-banner": "../../components/login-banner/login-banner"
+  }
+}

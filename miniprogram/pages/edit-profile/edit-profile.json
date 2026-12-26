@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "编辑个人资料",
+  "usingComponents": {
+    "login-banner": "../../components/login-banner/login-banner"
+  }
+}

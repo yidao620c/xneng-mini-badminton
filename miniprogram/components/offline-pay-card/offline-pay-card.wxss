@@ -1,0 +1,21 @@
+.pay-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  border: 2rpx solid #E3EEE6;
+}
+
+.pc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22rpx; }
+.pc-title { font-size: 30rpx; font-weight: 900; color: #13231D; padding-left: 16rpx; border-left: 8rpx solid #D8F34E; line-height: 1.1; }
+.pc-amt { font-size: 28rpx; font-weight: 800; color: #0B6B4F; }
+
+.pc-empty { font-size: 25rpx; color: #6B7C72; background: #F4F7F4; padding: 20rpx; border-radius: 16rpx; line-height: 1.6; margin-bottom: 18rpx; }
+
+.pc-wx-row { display: flex; align-items: center; justify-content: space-between; background: #F3F7F3; border-radius: 18rpx; padding: 22rpx 24rpx; }
+.pc-wx-info { min-width: 0; flex: 1; }
+.pc-wx-label { font-size: 22rpx; color: #6B7C72; margin-bottom: 6rpx; }
+.pc-wx-id { font-size: 32rpx; font-weight: 800; color: #13231D; word-break: break-all; padding-right: 12rpx; }
+.pc-copy-btn { background: #0B6B4F; color: #D8F34E; font-size: 24rpx; font-weight: 700; padding: 16rpx 24rpx; border-radius: 999rpx; flex-shrink: 0; margin-left: 16rpx; }
+.pc-steps { font-size: 23rpx; color: #4B5F53; line-height: 1.55; margin: 14rpx 0 20rpx; }
+
+.pc-note { font-size: 23rpx; color: #6B5B2E; background: #FFF8E8; border-radius: 14rpx; padding: 18rpx 20rpx; line-height: 1.6; }

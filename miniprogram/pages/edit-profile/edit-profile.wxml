@@ -1,0 +1,49 @@
+<view class="page">
+  <view wx:if="{{authState === 'checking' || loading}}" class="state-box"><view class="state-title">正在读取资料...</view></view>
+
+  <login-banner wx:elif="{{authState === 'signed-out'}}" bind:signedin="onSignedIn" />
+
+  <view wx:else class="card form-card">
+    <view wx:if="{{errorMsg}}" class="error-banner">{{errorMsg}}</view>
+
+    <form bindsubmit="onSubmit">
+      <view class="avatar-row">
+        <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+          <image wx:if="{{avatarPreview}}" src="{{avatarPreview}}" class="avatar-img" mode="aspectFill" />
+          <view wx:else class="avatar-empty">选头像</view>
+        </button>
+        <view class="avatar-tips">
+          <view class="at-title">微信头像（默认第 1 项）</view>
+          <view class="at-sub">{{uploading ? '正在上传到云存储...' : '点头像框 → 选第 1 个「微信头像」即可默认使用'}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">昵称（点键盘上方一键填入微信昵称）</text>
+        <input type="nickname" name="nickname" class="input-box" maxlength="32" placeholder="点这里 → 点键盘上方的微信昵称" value="{{nickname}}" bindinput="onNicknameInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">羽毛球等级</text>
+        <picker range="{{levels}}" value="{{levelIndex}}" bindchange="onLevelChange">
+          <view class="picker-box">{{levels[levelIndex]}}<text class="arrow">›</text></view>
+        </picker>
+        <view class="level-desc">等级参考：新手入门适合初学，L1-L2 初级，L3 中级能稳定拉球，L4 以上具备对抗与步伐能力。</view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">常驻城市</text>
+        <input class="input-box" maxlength="20" placeholder="如：上海" value="{{city}}" data-field="city" bindinput="onInput" />
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">个人签名 / 打球偏好（选填）</text>
+        <textarea class="textarea-box" maxlength="120" placeholder="如：喜欢双打，常在浦东活动，工作日晚场可约" value="{{bio}}" data-field="bio" bindinput="onInput" />
+      </view>
+
+      <button class="btn-primary save-btn" form-type="submit" disabled="{{submitting || uploading}}" loading="{{submitting}}">
+        {{submitting ? '正在保存...' : '保存个人资料'}}
+      </button>
+    </form>
+  </view>
+</view>
