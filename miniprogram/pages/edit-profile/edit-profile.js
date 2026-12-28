@@ -14,6 +14,7 @@ Page({
     avatarPreview: '',
     city: '',
     bio: '',
+    gender: '',
     uploading: false,
     submitting: false,
     errorMsg: '',
@@ -45,6 +46,7 @@ Page({
       levelIndex: lvIdx,
       city: (profile && profile.city) || '',
       bio: (profile && profile.bio) || '',
+      gender: (profile && profile.gender) || '',
     });
   },
 
@@ -78,12 +80,21 @@ Page({
     this.setData({ [field]: e.detail.value });
   },
 
+  onGenderTap(e) {
+    const g = e.currentTarget.dataset.gender;
+    if (g === 'male' || g === 'female') this.setData({ gender: g });
+  },
+
   async onSubmit(e) {
     if (this.data.submitting || this.data.uploading) return;
     const formNickname = e && e.detail && e.detail.value && e.detail.value.nickname;
     const nickname = String(formNickname !== undefined ? formNickname : this.data.nickname).trim();
     if (!nickname) {
-      wx.showToast({ title: '请点昵称框填入微信昵称', icon: 'none' });
+      wx.showToast({ title: '请输入昵称', icon: 'none' });
+      return;
+    }
+    if (nickname.length > 32) {
+      wx.showToast({ title: '昵称最长 32 个字', icon: 'none' });
       return;
     }
     this.setData({ submitting: true, errorMsg: '' });
@@ -94,17 +105,29 @@ Page({
         p_level: this.data.levels[this.data.levelIndex],
         p_city: this.data.city.trim() || null,
         p_bio: this.data.bio.trim() || null,
+        p_gender: this.data.gender || null,
       });
-      if (error) throw new Error(error.message || '保存失败');
+      if (error) {
+        const raw = error.message || '保存失败';
+        if (/已被其他球友使用|duplicate key|profiles_nickname_unique/i.test(raw)) {
+          throw new Error('该昵称已被其他球友使用，请换一个昵称再保存');
+        }
+        if (/昵称最长/.test(raw)) {
+          throw new Error('昵称最长 32 个字，请精简后再保存');
+        }
+        throw new Error(raw);
+      }
       getApp().resetProfile();
-      this.setData({ submitting: false });
-      wx.showToast({ title: '资料已保存到云端', icon: 'success' });
+      this.setData({ submitting: false, nickname: (data && data.nickname) || nickname });
+      wx.showToast({ title: '资料已保存', icon: 'success' });
       setTimeout(() => {
         const pages = getCurrentPages();
         if (pages.length > 1) wx.navigateBack();
       }, 500);
     } catch (err) {
-      this.setData({ submitting: false, errorMsg: (err && err.message) || '保存资料失败，请重试' });
+      const msg = (err && err.message) || '保存资料失败，请重试';
+      this.setData({ submitting: false, errorMsg: msg });
+      wx.showModal({ title: '保存未成功', content: msg, showCancel: false, confirmText: '知道了' });
     }
   },
 });

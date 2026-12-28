@@ -1,5 +1,9 @@
 const { signOut } = require('../../utils/auth');
+const { cloud } = require('../../utils/cloud');
 const { resolveSignedUrls } = require('../../utils/storage');
+const { CITY_LIST, normalizeCity } = require('../../utils/city');
+
+const PROFILE_CITIES = CITY_LIST.map((c) => c.name);
 
 Page({
   data: {
@@ -8,6 +12,8 @@ Page({
     nickname: '',
     level: '新手入门',
     city: '',
+    cityOptions: PROFILE_CITIES,
+    cityIndex: 0,
     bio: '',
     avatarUrl: '',
     initial: '羽',
@@ -25,7 +31,16 @@ Page({
       return;
     }
     this.setData({ authState: 'signed-in' });
-    const profile = await getApp().getMyProfile(true);
+    let profile = await getApp().getMyProfile(true);
+    if (!profile || !profile.nickname) {
+      try {
+        const { data } = await cloud.database.rpc('ensure_my_profile', {});
+        if (data && data.nickname) {
+          getApp().resetProfile();
+          profile = await getApp().getMyProfile(true);
+        }
+      } catch (_) {}
+    }
     let avatarUrl = '';
     if (profile && profile.avatar_path) {
       const map = await resolveSignedUrls([profile.avatar_path]);
@@ -37,6 +52,7 @@ Page({
       nickname,
       level: (profile && profile.level) || '新手入门',
       city: (profile && profile.city) || '',
+      cityIndex: Math.max(0, PROFILE_CITIES.indexOf(normalizeCity(profile && profile.city))),
       bio: (profile && profile.bio) || '热爱羽毛球，球场见！',
       avatarUrl,
       initial: nickname.slice(0, 1),
@@ -46,6 +62,28 @@ Page({
   onSignedIn() {
     getApp().resetSession();
     this.restore();
+  },
+
+  async onCityPick(e) {
+    const city = PROFILE_CITIES[Number(e.detail.value)];
+    if (!city || city === this.data.city) return;
+    const prev = this.data.profile || {};
+    try {
+      const { data, error } = await cloud.database.rpc('upsert_my_profile', {
+        p_nickname: (prev.nickname || '').trim(),
+        p_avatar_path: prev.avatar_path || null,
+        p_level: this.data.level || '新手入门',
+        p_city: city,
+        p_bio: prev.bio || null,
+      });
+      if (error) throw new Error(error.message || '保存城市失败');
+      getApp().resetProfile();
+      const nextNick = (data && data.nickname) || this.data.nickname;
+      this.setData({ city, cityIndex: Number(e.detail.value), nickname: nextNick, initial: (nextNick || '羽').slice(0, 1) });
+      wx.showToast({ title: '已切换到' + city, icon: 'success' });
+    } catch (err) {
+      wx.showToast({ title: (err && err.message) || '切换城市失败', icon: 'none' });
+    }
   },
 
   goEditProfile() {

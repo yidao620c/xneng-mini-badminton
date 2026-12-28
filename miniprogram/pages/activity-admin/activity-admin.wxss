@@ -50,3 +50,9 @@
 .rt-amt { color: #C43B2B; }
 .rt-reason { font-size: 22rpx; color: #7A8A80; margin-top: 6rpx; }
 .rt-btn { font-size: 23rpx; padding: 0 20rpx; line-height: 68rpx; margin: 0; flex-shrink: 0; }
+.m-avatar-img { display: block; flex-shrink: 0; }
+.m-gender { font-size: 28rpx; font-weight: 700; }
+.gender-male { color: #2B7DE9; }
+.gender-female { color: #E04F8A; }
+.gender-unknown { color: #A7B3AC; }
+.seq-badge { font-size: 20rpx; font-weight: 700; color: #0B6B4F; background: #E3F4EC; border-radius: 8rpx; padding: 2rpx 10rpx; flex-shrink: 0; }

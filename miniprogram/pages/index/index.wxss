@@ -95,8 +95,79 @@
 
 .hero-sub {
   color: rgba(255, 255, 255, 0.92);
-  font-size: 26rpx;
+  font-size: 25rpx;
   margin-top: 10rpx;
+}
+
+.hero-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.hero-sub-row .club-pill {
+  margin-top: 10rpx;
+  padding: 8rpx 18rpx;
+  font-size: 22rpx;
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 250, 240, 0.2);
+  border: 1rpx solid rgba(255, 250, 240, 0.5);
+  border-radius: 999rpx;
+  padding: 6rpx 16rpx 6rpx 6rpx;
+}
+
+.header-avatar {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #FFE7B3;
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+
+.header-avatar-img {
+  width: 52rpx;
+  height: 52rpx;
+  display: block;
+}
+
+.header-avatar-ph {
+  width: 52rpx;
+  height: 52rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #B23B1E;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.city-select {
+  display: flex;
+  align-items: center;
+  color: #FFFFFF;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.city-name {
+  max-width: 150rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.city-arrow {
+  font-size: 20rpx;
+  margin-left: 6rpx;
+  opacity: 0.92;
 }
 
 .search-wrap {
@@ -232,30 +303,24 @@
   margin: 18rpx 4rpx 20rpx;
 }
 
-.loc-btn {
+.sort-summary {
   display: flex;
   align-items: center;
   color: #6B574E;
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 600;
 }
 
 .loc-dot {
-  width: 16rpx;
-  height: 16rpx;
+  width: 12rpx;
+  height: 12rpx;
   border-radius: 50%;
   background: #C4A89B;
-  margin-right: 12rpx;
-  border: 4rpx solid #FBE8DF;
+  margin-right: 10rpx;
 }
 
-.loc-on {
-  color: #E85D3F;
-}
-
-.loc-on .loc-dot {
-  background: #E85D3F;
-  border-color: #FFD9C8;
+.loc-dot.dot-on {
+  background: #12A36D;
 }
 
 .count-text {

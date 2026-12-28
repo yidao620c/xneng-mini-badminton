@@ -15,6 +15,7 @@ Page({
     remaining: 0,
     waitlistCount: 0,
     profile: null,
+    gender: '',
     note: '',
     agreed: true,
     submitting: false,
@@ -86,6 +87,7 @@ Page({
         remaining,
         waitlistCount: st.waitlist_count || 0,
         profile,
+        gender: (profile && profile.gender) || '',
         note: defaultNote,
       });
     } catch (err) {
@@ -95,6 +97,11 @@ Page({
 
   onNoteInput(e) {
     this.setData({ note: e.detail.value });
+  },
+
+  onGenderTap(e) {
+    const g = e.currentTarget.dataset.gender;
+    if (g === 'male' || g === 'female') this.setData({ gender: g });
   },
 
   toggleAgree() {
@@ -107,8 +114,27 @@ Page({
       wx.showToast({ title: '请先阅读并同意报名与退款规则', icon: 'none' });
       return;
     }
+    if (this.data.gender !== 'male' && this.data.gender !== 'female') {
+      wx.showToast({ title: '请先选择性别（男 / 女）', icon: 'none' });
+      wx.pageScrollTo({ selector: '#gender-section', duration: 200 });
+      return;
+    }
     this.setData({ submitting: true, errorMsg: '' });
     try {
+      const prof = this.data.profile || {};
+      if (this.data.gender !== prof.gender) {
+        const { error: profErr } = await cloud.database.rpc('upsert_my_profile', {
+          p_nickname: prof.nickname || '',
+          p_avatar_path: prof.avatar_path || null,
+          p_level: prof.level || '新手入门',
+          p_city: prof.city || null,
+          p_bio: prof.bio || null,
+          p_gender: this.data.gender,
+        });
+        if (profErr) throw new Error(profErr.message || '保存性别失败，请重试');
+        getApp().resetProfile();
+        this.setData({ profile: Object.assign({}, prof, { gender: this.data.gender }) });
+      }
       const { data, error } = await cloud.database.rpc('enroll_activity', {
         p_activity_id: this.activityId,
         p_note: this.data.note,

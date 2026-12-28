@@ -25,7 +25,12 @@
         <view class="p-name">{{nickname}}</view>
         <view class="p-tags">
           <text class="lv-pill">{{level}}</text>
-          <text wx:if="{{city}}" class="city-pill">{{city}}</text>
+          <picker mode="selector" range="{{cityOptions}}" value="{{cityIndex}}" bindchange="onCityPick">
+            <view class="city-pill">
+              <text>{{city || '选择城市'}}</text>
+              <text class="city-down-arrow">▼</text>
+            </view>
+          </picker>
         </view>
         <view class="p-bio">{{bio}}</view>
       </view>

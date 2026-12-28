@@ -94,7 +94,7 @@ async function fetchMyProfile() {
   if (!session || !session.user) return null;
   const { data, error } = await cloud.database
     .from('profiles')
-    .select('owner_id, nickname, avatar_path, level, city, bio, updated_at')
+    .select('owner_id, nickname, avatar_path, level, city, bio, gender, updated_at')
     .eq('owner_id', session.user.id)
     .maybeSingle();
   if (error || !data) return null;

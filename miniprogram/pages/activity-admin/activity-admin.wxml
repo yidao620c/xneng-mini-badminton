@@ -49,11 +49,13 @@
     <view wx:else class="member-list">
       <view wx:for="{{shownList}}" wx:key="id" class="card member-card">
         <view class="member-main">
-          <view class="m-avatar {{item.status === 'waitlist' ? 'm-avatar-wait' : ''}}">{{item.initial}}</view>
+          <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" class="m-avatar m-avatar-img" mode="aspectFill" />
+          <view wx:else class="m-avatar {{item.status === 'waitlist' ? 'm-avatar-wait' : ''}}">{{item.initial}}</view>
           <view class="m-info">
             <view class="m-name-row">
-              <text wx:if="{{item.status === 'waitlist'}}" class="wl-badge">第 {{item.waitlistNo}} 位</text>
+              <text wx:if="{{item.status !== 'cancelled'}}" class="seq-badge">{{item.status === 'waitlist' ? '候补' + item.seq : '序号' + item.seq}}</text>
               <text class="m-name">{{item.nickname}}</text>
+              <text class="m-gender {{item.genderClass}}">{{item.genderSymbol}}</text>
             </view>
             <view class="m-sub">等级：{{item.level}} · {{item.payLabel}}（{{item.amountText}}）</view>
             <view wx:if="{{item.note}}" class="m-note">备注：{{item.note}}</view>

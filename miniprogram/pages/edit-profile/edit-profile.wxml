@@ -9,18 +9,34 @@
     <form bindsubmit="onSubmit">
       <view class="avatar-row">
         <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-          <image wx:if="{{avatarPreview}}" src="{{avatarPreview}}" class="avatar-img" mode="aspectFill" />
-          <view wx:else class="avatar-empty">选头像</view>
+          <view class="avatar-circle">
+            <image wx:if="{{avatarPreview}}" src="{{avatarPreview}}" class="avatar-img" mode="aspectFill" />
+            <view wx:else class="avatar-empty">选头像</view>
+          </view>
         </button>
         <view class="avatar-tips">
-          <view class="at-title">微信头像（默认第 1 项）</view>
-          <view class="at-sub">{{uploading ? '正在上传到云存储...' : '点头像框 → 选第 1 个「微信头像」即可默认使用'}}</view>
+          <view class="at-title">微信头像</view>
+          <view class="at-sub">{{uploading ? '正在上传到云存储...' : '点击左侧圆圈 → 选第 1 个「微信头像」'}}</view>
         </view>
       </view>
 
       <view class="field-block">
-        <text class="field-label">昵称（点键盘上方一键填入微信昵称）</text>
-        <input type="nickname" name="nickname" class="input-box" maxlength="32" placeholder="点这里 → 点键盘上方的微信昵称" value="{{nickname}}" bindinput="onNicknameInput" />
+        <text class="field-label">昵称（全局唯一）</text>
+        <input type="nickname" name="nickname" class="input-box" maxlength="32" placeholder="输入唯一昵称，或点键盘上方填入微信昵称" value="{{nickname}}" bindinput="onNicknameInput" />
+        <view class="field-tip">报名后群主按此昵称区分球友；若与他人重复会提示更换，最长 32 个字</view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">性别（报名名单展示）</text>
+        <view class="gender-options">
+          <view class="gender-option male-option {{gender === 'male' ? 'male-active' : ''}}" data-gender="male" bindtap="onGenderTap">
+            <text class="gender-sym male-sym">♂</text><text>男</text>
+          </view>
+          <view class="gender-option female-option {{gender === 'female' ? 'female-active' : ''}}" data-gender="female" bindtap="onGenderTap">
+            <text class="gender-sym female-sym">♀</text><text>女</text>
+          </view>
+        </view>
+        <view class="field-tip">将以 ♂ / ♀ 图标显示在正式名单与候补名单中</view>
       </view>
 
       <view class="field-block">

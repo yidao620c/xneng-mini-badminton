@@ -12,6 +12,16 @@ const FEE_PRESETS = [
 ];
 const CAP_PRESETS = [8, 12, 16, 20, 24];
 
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('__PUBLISH_TIMEOUT__')), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
 Page({
   data: {
     authState: 'checking',
@@ -50,6 +60,7 @@ Page({
   },
 
   onLoad(options) {
+    this._publishing = false;
     this.presetClubId = options.clubId ? Number(options.clubId) : null;
     const now = new Date();
     const defaultDate = new Date(now.getTime() + 2 * 24 * 3600 * 1000);
@@ -236,7 +247,7 @@ Page({
   },
 
   async onSubmit() {
-    if (this.data.submitting || this.data.uploading) return;
+    if (this._publishing || this.data.submitting || this.data.uploading) return;
     this.setData({ errorMsg: '' });
     const club = this.data.clubs[this.data.clubIndex];
     if (!club) {
@@ -281,7 +292,7 @@ Page({
         confirmText: '直接发布',
         cancelText: '去补上',
         success: (m) => {
-          if (m.confirm) this.submitForm(feeCents);
+          if (m.confirm && !this._publishing) this.submitForm(feeCents);
         },
       });
       return;
@@ -290,8 +301,22 @@ Page({
     this.submitForm(feeCents);
   },
 
+  async findRecentDuplicate(clubId, title, startIso) {
+    const recentIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data } = await cloud.database
+      .from('activities')
+      .select('id')
+      .eq('club_id', clubId)
+      .eq('title', title)
+      .eq('start_time', startIso)
+      .gte('created_at', recentIso)
+      .limit(1);
+    return data && data.length ? data[0].id : null;
+  },
+
   async submitForm(feeCents) {
-    if (this.data.submitting || this.data.uploading) return;
+    if (this._publishing || this.data.submitting || this.data.uploading) return;
+    this._publishing = true;
     const club = this.data.clubs[this.data.clubIndex];
     const title = this.data.title.trim();
     const dateParts = this.data.date.split('-').map(Number);
@@ -301,8 +326,11 @@ Page({
     let endMs = new Date(dateParts[0], dateParts[1] - 1, dateParts[2], endParts[0], endParts[1], 0).getTime();
     if (endMs <= startMs) endMs += 24 * 3600 * 1000;
     const capacity = parseInt(this.data.capacity, 10);
+    const startIso = new Date(startMs).toISOString();
 
-    this.setData({ submitting: true });
+    this.setData({ submitting: true, errorMsg: '' });
+    wx.showLoading({ title: '正在发布...', mask: true });
+
     try {
       const venueId = await this.resolveVenueId();
       const payload = {
@@ -311,7 +339,7 @@ Page({
         title,
         cover_path: this.data.coverPath || null,
         description: this.data.description.trim() || null,
-        start_time: new Date(startMs).toISOString(),
+        start_time: startIso,
         end_time: new Date(endMs).toISOString(),
         capacity,
         fee_cents: feeCents,
@@ -320,24 +348,68 @@ Page({
         status: 'published',
       };
 
-      const { data, error } = await cloud.database.from('activities').insert(payload).select('id');
-      if (error || !data || !data.length) {
-        throw new Error((error && error.message) || '发布失败：请确认你是所选俱乐部的群主');
+      let newId = null;
+      try {
+        // 2 分钟内相同活动已存在则直接复用，杜绝连点/重试产生重复活动
+        const existedId = await this.findRecentDuplicate(club.id, title, startIso);
+        if (existedId) {
+          newId = existedId;
+        } else {
+          const { data, error } = await withTimeout(
+            cloud.database.from('activities').insert(payload).select('id'),
+            30000
+          );
+          if (error) {
+            throw new Error(error.message || '发布失败：请确认你是所选俱乐部的群主');
+          }
+          if (Array.isArray(data) && data[0] && data[0].id) {
+            newId = data[0].id;
+          } else if (data && data.id) {
+            newId = data.id;
+          } else {
+            newId = await this.findRecentDuplicate(club.id, title, startIso);
+          }
+        }
+      } catch (innerErr) {
+        // 超时或网络抖动时回查一次，避免服务端已写入但客户端未收到而重复创建
+        const recoveredId = await this.findRecentDuplicate(club.id, title, startIso).catch(() => null);
+        if (recoveredId) {
+          newId = recoveredId;
+        } else if (innerErr && innerErr.message === '__PUBLISH_TIMEOUT__') {
+          throw new Error('发布请求超时，请检查网络后重试（系统会自动去重，不会重复创建）');
+        } else {
+          throw innerErr;
+        }
       }
 
+      if (!newId) {
+        throw new Error('未获取到新活动编号，请回首页确认是否已发布成功');
+      }
+
+      wx.hideLoading();
+      // 保持锁定直到跳转离开，销毁当前表单页，防止返回重复提交
       this.setData({ submitting: false });
-      wx.showModal({
-        title: '活动发布成功',
-        content: '报名帖已同步到云端数据库和首页列表。你可以在活动管理里查看名单、确认球友线下付款与处理取消。',
-        showCancel: false,
-        confirmText: '进入活动管理',
-        success: () => {
-          wx.redirectTo({ url: `/pages/activity-admin/activity-admin?id=${data[0].id}` });
-        },
-      });
+      wx.showToast({ title: '发布成功', icon: 'success', duration: 1000, mask: true });
+      const targetUrl = `/pages/detail/detail?id=${newId}`;
+      setTimeout(() => {
+        wx.redirectTo({
+          url: targetUrl,
+          fail: () => {
+            wx.reLaunch({ url: targetUrl });
+          },
+        });
+      }, 900);
     } catch (err) {
-      this.setData({ submitting: false, errorMsg: (err && err.message) || '发布失败，请检查信息后重试' });
-      wx.pageScrollTo({ scrollTop: 0, duration: 200 });
+      wx.hideLoading();
+      this._publishing = false;
+      const msg = (err && err.message && err.message !== '__PUBLISH_TIMEOUT__') ? err.message : '网络超时或异常，请重试';
+      this.setData({ submitting: false, errorMsg: msg });
+      wx.showModal({
+        title: '发布未完成',
+        content: msg,
+        showCancel: false,
+        confirmText: '知道了',
+      });
     }
   },
 

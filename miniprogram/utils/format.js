@@ -106,7 +106,14 @@ function gcj02ToBd09(lng, lat) {
   };
 }
 
+function genderDisplay(gender) {
+  if (gender === 'male' || gender === '男') return { genderSymbol: '♂', genderClass: 'gender-male' };
+  if (gender === 'female' || gender === '女') return { genderSymbol: '♀', genderClass: 'gender-female' };
+  return { genderSymbol: '—', genderClass: 'gender-unknown' };
+}
+
 module.exports = {
+  genderDisplay,
   parseDate,
   localDateStr,
   localTimeStr,

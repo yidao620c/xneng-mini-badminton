@@ -9,10 +9,24 @@
           <view class="brand-name">飞熊羽毛球</view>
           <view class="brand-slogan">业余球友的同城球局接龙平台</view>
         </view>
-        <view class="club-pill" bindtap="goManage">俱乐部发帖</view>
+        <view class="header-user">
+          <view class="header-avatar" bindtap="goProfile">
+            <image wx:if="{{userAvatar}}" src="{{userAvatar}}" class="header-avatar-img" mode="aspectFill" />
+            <view wx:else class="header-avatar-ph">球</view>
+          </view>
+          <picker class="city-picker" mode="selector" range="{{cityOptions}}" value="{{cityIndex}}" bindchange="onCityChange">
+            <view class="city-select">
+              <text class="city-name">{{selectedCity}}</text>
+              <text class="city-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
       </view>
       <view class="hero-headline">今天下班，<text class="lime-text">去打球。</text></view>
-      <view class="hero-sub">按球馆距离找局，满员自动排队候补</view>
+      <view class="hero-sub-row">
+        <text class="hero-sub">按球馆距离找局，满员自动排队候补</text>
+        <view class="club-pill" bindtap="goManage">俱乐部发帖</view>
+      </view>
     </view>
   </view>
 
@@ -41,9 +55,9 @@
     </scroll-view>
 
     <view class="loc-bar">
-      <view class="loc-btn {{sortByDistance && location ? 'loc-on' : ''}}" bindtap="toggleSort">
-        <view class="loc-dot"></view>
-        <text>{{locating ? '正在定位...' : locationLabel}}</text>
+      <view class="sort-summary">
+        <view class="loc-dot {{location ? 'dot-on' : ''}}"></view>
+        <text>{{sortLabel}}</text>
       </view>
       <text class="count-text">共 {{totalCount}} 场球局</text>
     </view>

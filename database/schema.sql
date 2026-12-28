@@ -10,10 +10,13 @@ CREATE TABLE public.profiles (
   level       text DEFAULT '新手入门',
   city        text,
   bio         text,
+  gender      text CONSTRAINT profiles_gender_check CHECK (gender IS NULL OR gender IN ('male', 'female')),
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE public.profiles IS '用户资料';
+-- 昵称全局唯一（NULL 不参与唯一约束；群主通过昵称区分报名球友）
+CREATE UNIQUE INDEX IF NOT EXISTS profiles_nickname_unique ON public.profiles (nickname);
 
 CREATE TABLE public.clubs (
   id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -68,6 +71,7 @@ CREATE TABLE public.registrations (
   user_nickname  text,
   user_avatar    text,
   user_level     text,
+  user_gender    text CONSTRAINT registrations_user_gender_check CHECK (user_gender IS NULL OR user_gender IN ('male', 'female')),
   status         text NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'waitlist', 'cancelled')),
   waitlist_no    integer,
   amount_cents   integer NOT NULL DEFAULT 0,
@@ -191,18 +195,111 @@ END;
 $fn$;
 REVOKE EXECUTE ON FUNCTION public._promote_waitlist(bigint) FROM PUBLIC, anon, authenticated;
 
--- 6. 前端调用的 7 个业务 RPC（仅授权 authenticated，函数内部校验归属与状态）
-CREATE OR REPLACE FUNCTION public.upsert_my_profile(p_nickname text, p_avatar_path text, p_level text, p_city text, p_bio text)
+-- 6. 前端调用的业务 RPC（仅授权 authenticated，函数内部校验归属与状态）
+-- 内部工具：生成全局唯一的随机中文昵称（不对外开放）
+CREATE OR REPLACE FUNCTION public._random_chinese_nickname()
+RETURNS text LANGUAGE plpgsql VOLATILE SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_prefixes text[] := ARRAY['追风','凌云','疾风','轻羽','破晓','飞虹','逐日','惊鸿','凌风','踏雪','星河','赤羽','青羽','白羽','劲羽','飞驰','跃动','锋芒','酷羽','悦动','灵羽','翔宇'];
+  v_names text[] := ARRAY['球友','羽者','扣杀王','小飞侠','球痴','剑客','猎手','旋风','高手','达人','小将','骑士','少侠','健将','飞人','球手'];
+  v_candidate text;
+BEGIN
+  FOR i IN 1..200 LOOP
+    v_candidate := v_prefixes[1 + floor(random() * array_length(v_prefixes, 1))::int]
+                || v_names[1 + floor(random() * array_length(v_names, 1))::int]
+                || lpad(floor(random() * 10000)::int::text, 4, '0');
+    IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE nickname = v_candidate) THEN
+      RETURN v_candidate;
+    END IF;
+  END LOOP;
+  RETURN '羽友' || to_char(clock_timestamp(), 'HH24MISSMS');
+END;
+$fn$;
+REVOKE EXECUTE ON FUNCTION public._random_chinese_nickname() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.ensure_my_profile()
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $fn$
-DECLARE v_uid text := auth.uid();
+DECLARE
+  v_uid text := auth.uid();
+  v_nick text;
+BEGIN
+  IF v_uid IS NULL OR v_uid = '' THEN RAISE EXCEPTION '请先登录后再操作'; END IF;
+  PERFORM pg_advisory_xact_lock(76102, hashtext(v_uid));
+  SELECT nickname INTO v_nick FROM public.profiles WHERE owner_id = v_uid;
+  IF v_nick IS NULL OR btrim(v_nick) = '' THEN
+    v_nick := public._random_chinese_nickname();
+    INSERT INTO public.profiles (owner_id, nickname, updated_at)
+    VALUES (v_uid, v_nick, now())
+    ON CONFLICT (owner_id) DO UPDATE SET nickname = EXCLUDED.nickname, updated_at = now();
+    RETURN jsonb_build_object('ok', true, 'nickname', v_nick, 'created', true);
+  END IF;
+  RETURN jsonb_build_object('ok', true, 'nickname', v_nick, 'created', false);
+END;
+$fn$;
+
+DROP FUNCTION IF EXISTS public.upsert_my_profile(text, text, text, text, text);
+CREATE OR REPLACE FUNCTION public.upsert_my_profile(p_nickname text, p_avatar_path text, p_level text, p_city text, p_bio text, p_gender text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_uid text := auth.uid();
+  v_nick text;
+  v_old_nick text;
+  v_old_gender text;
+  v_gender text;
 BEGIN
   IF v_uid IS NULL OR v_uid = '' THEN RAISE EXCEPTION '请先登录后再保存资料'; END IF;
-  IF btrim(COALESCE(p_nickname, '')) = '' THEN RAISE EXCEPTION '昵称不能为空'; END IF;
-  INSERT INTO public.profiles (owner_id, nickname, avatar_path, level, city, bio, updated_at)
-  VALUES (v_uid, left(btrim(p_nickname), 40), p_avatar_path, COALESCE(p_level, '新手入门'), p_city, p_bio, now())
-  ON CONFLICT (owner_id) DO UPDATE SET nickname = EXCLUDED.nickname, avatar_path = EXCLUDED.avatar_path, level = EXCLUDED.level, city = EXCLUDED.city, bio = EXCLUDED.bio, updated_at = now();
-  RETURN jsonb_build_object('ok', true, 'message', '资料已保存');
+  SELECT nickname, gender INTO v_old_nick, v_old_gender FROM public.profiles WHERE owner_id = v_uid FOR UPDATE;
+
+  v_nick := btrim(COALESCE(p_nickname, ''));
+  IF v_nick = '' THEN
+    IF v_old_nick IS NOT NULL AND btrim(v_old_nick) <> '' THEN
+      v_nick := btrim(v_old_nick);
+    ELSE
+      v_nick := public._random_chinese_nickname();
+    END IF;
+  END IF;
+
+  IF char_length(v_nick) > 32 THEN
+    RAISE EXCEPTION '昵称最长 32 个字，请精简后再保存';
+  END IF;
+  IF position(E'\n' in v_nick) > 0 OR position(E'\r' in v_nick) > 0 OR position(E'\t' in v_nick) > 0 THEN
+    RAISE EXCEPTION '昵称不能包含换行符';
+  END IF;
+
+  IF p_gender IS NULL OR btrim(p_gender) = '' THEN
+    v_gender := v_old_gender;
+  ELSIF btrim(p_gender) IN ('male', '男') THEN
+    v_gender := 'male';
+  ELSIF btrim(p_gender) IN ('female', '女') THEN
+    v_gender := 'female';
+  ELSE
+    RAISE EXCEPTION '性别参数不正确';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(76101, hashtext(v_nick));
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE nickname = v_nick AND owner_id <> v_uid) THEN
+    RAISE EXCEPTION '昵称「%」已被其他球友使用，请换一个试试', v_nick;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.profiles (owner_id, nickname, avatar_path, level, city, bio, gender, updated_at)
+    VALUES (v_uid, v_nick, p_avatar_path, COALESCE(p_level, '新手入门'), p_city, p_bio, v_gender, now())
+    ON CONFLICT (owner_id) DO UPDATE SET nickname = EXCLUDED.nickname, avatar_path = EXCLUDED.avatar_path, level = EXCLUDED.level, city = EXCLUDED.city, bio = EXCLUDED.bio, gender = EXCLUDED.gender, updated_at = now();
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION '昵称「%」已被其他球友使用，请换一个试试', v_nick;
+  END;
+
+  IF v_old_nick IS DISTINCT FROM v_nick THEN
+    UPDATE public.registrations SET user_nickname = v_nick WHERE user_id = v_uid;
+  END IF;
+  IF v_old_gender IS DISTINCT FROM v_gender THEN
+    UPDATE public.registrations SET user_gender = v_gender WHERE user_id = v_uid;
+  END IF;
+
+  RETURN jsonb_build_object('ok', true, 'nickname', v_nick, 'gender', v_gender, 'message', '资料已保存');
 END;
 $fn$;
 
@@ -211,7 +308,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_tem
 AS $fn$
 DECLARE
   v_uid text := auth.uid(); v_act public.activities%ROWTYPE;
-  v_nick text; v_avatar text; v_level text;
+  v_nick text; v_avatar text; v_level text; v_gender text;
   v_conf integer; v_wait_max integer; v_status text; v_wait_no integer; v_pay text; v_reg_id bigint; v_msg text;
 BEGIN
   IF v_uid IS NULL OR v_uid = '' THEN RAISE EXCEPTION '请先使用微信授权登录后再报名'; END IF;
@@ -222,7 +319,12 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.registrations WHERE activity_id = p_activity_id AND user_id = v_uid AND status IN ('confirmed','waitlist')) THEN
     RAISE EXCEPTION '你已报名或正在候补中，请勿重复提交';
   END IF;
-  SELECT nickname, avatar_path, level INTO v_nick, v_avatar, v_level FROM public.profiles WHERE owner_id = v_uid;
+  SELECT nickname, avatar_path, level, gender INTO v_nick, v_avatar, v_level, v_gender FROM public.profiles WHERE owner_id = v_uid;
+  IF v_nick IS NULL OR btrim(v_nick) = '' THEN
+    v_nick := public._random_chinese_nickname();
+    INSERT INTO public.profiles (owner_id, nickname, updated_at) VALUES (v_uid, v_nick, now())
+    ON CONFLICT (owner_id) DO UPDATE SET nickname = EXCLUDED.nickname, updated_at = now();
+  END IF;
   SELECT COUNT(*) INTO v_conf FROM public.registrations WHERE activity_id = p_activity_id AND status = 'confirmed';
   SELECT COALESCE(MAX(waitlist_no), 0) INTO v_wait_max FROM public.registrations WHERE activity_id = p_activity_id AND status = 'waitlist';
   v_pay := CASE WHEN v_act.fee_cents > 0 THEN 'unpaid' ELSE 'free' END;
@@ -231,8 +333,8 @@ BEGIN
   ELSE
     v_status := 'waitlist'; v_wait_no := v_wait_max + 1; v_msg := '名额已满，已为你登记候补（第 ' || v_wait_no || ' 位）';
   END IF;
-  INSERT INTO public.registrations (activity_id, user_id, user_nickname, user_avatar, user_level, status, waitlist_no, amount_cents, pay_status, note)
-  VALUES (p_activity_id, v_uid, COALESCE(v_nick, '球友'), v_avatar, v_level, v_status, v_wait_no, v_act.fee_cents, v_pay, p_note)
+  INSERT INTO public.registrations (activity_id, user_id, user_nickname, user_avatar, user_level, user_gender, status, waitlist_no, amount_cents, pay_status, note)
+  VALUES (p_activity_id, v_uid, v_nick, v_avatar, v_level, v_gender, v_status, v_wait_no, v_act.fee_cents, v_pay, p_note)
   RETURNING id INTO v_reg_id;
   RETURN jsonb_build_object('id', v_reg_id, 'status', v_status, 'message', v_msg, 'waitlist_no', v_wait_no, 'pay_status', v_pay, 'amount_cents', v_act.fee_cents);
 END;
@@ -360,8 +462,10 @@ END;
 $fn$;
 
 -- 撤销 PUBLIC / anon 执行权，仅授予已登录用户 authenticated
-REVOKE EXECUTE ON FUNCTION public.upsert_my_profile(text, text, text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.upsert_my_profile(text, text, text, text, text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.ensure_my_profile() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_my_profile() TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.upsert_my_profile(text, text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.upsert_my_profile(text, text, text, text, text, text) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.enroll_activity(bigint, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.enroll_activity(bigint, text) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.cancel_my_registration(bigint) FROM PUBLIC, anon;

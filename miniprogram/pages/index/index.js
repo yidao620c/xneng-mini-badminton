@@ -8,6 +8,8 @@ const {
   haversineMeters,
   formatDistance,
 } = require('../../utils/format');
+const { CITY_OPTIONS, lookupCityByCoords, matchesCity } = require('../../utils/city');
+const { resolveSignedUrls } = require('../../utils/storage');
 
 const QUICK_FILTERS = [
   { key: 'all', label: '全部球局' },
@@ -23,6 +25,23 @@ function isWeekend(isoDate) {
   return day === 0 || day === 6;
 }
 
+function getSavedCity() {
+  try {
+    return wx.getStorageSync('preferredCity') || '全部';
+  } catch (_) {
+    return '全部';
+  }
+}
+
+function saveCity(city) {
+  try {
+    wx.setStorageSync('preferredCity', city);
+  } catch (_) {}
+  try {
+    if (getApp() && getApp().globalData) getApp().globalData.selectedCity = city;
+  } catch (_) {}
+}
+
 Page({
   data: {
     keyword: '',
@@ -30,10 +49,14 @@ Page({
     dateFilterShort: '',
     quickFilter: 'all',
     quickFilters: QUICK_FILTERS,
-    sortByDistance: false,
+    sortByDistance: true,
+    sortLabel: '正在自动定位...',
     location: null,
     locating: false,
-    locationLabel: '开启定位找附近球馆',
+    selectedCity: getSavedCity(),
+    cityOptions: CITY_OPTIONS,
+    cityIndex: 0,
+    userAvatar: '',
     loading: true,
     errorMsg: '',
     rawList: [],
@@ -43,17 +66,99 @@ Page({
   },
 
   onLoad() {
+    this.cityManuallyChosen = false;
+    this.setData({ cityIndex: Math.max(0, this.data.cityOptions.indexOf(this.data.selectedCity)) });
     this.loadActivities();
+    this.autoLocate();
+    this.loadUserAvatar();
   },
 
   onShow() {
     if (this.hasLoadedOnce) {
       this.loadActivities(true);
+      this.loadUserAvatar();
     }
   },
 
   onPullDownRefresh() {
-    this.loadActivities(true).finally(() => wx.stopPullDownRefresh());
+    Promise.all([this.loadActivities(true), this.autoLocate(true)]).finally(() => wx.stopPullDownRefresh());
+  },
+
+  async loadUserAvatar() {
+    try {
+      const session = await getApp().ensureSession();
+      if (!session || !session.user) {
+        if (this.data.userAvatar) this.setData({ userAvatar: '' });
+        return;
+      }
+      const profile = await getApp().getMyProfile(false);
+      if (profile && profile.avatar_path) {
+        const map = await resolveSignedUrls([profile.avatar_path]);
+        this.setData({ userAvatar: map[profile.avatar_path] || '' });
+      }
+    } catch (_) {}
+  },
+
+  autoLocate() {
+    if (this.data.locating) return Promise.resolve(false);
+    this.setData({ locating: true, sortLabel: '正在获取你的位置...' });
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => {
+        if (!this.data.location) this.setData({ locating: false });
+        this.applyFilters();
+        finish(false);
+      }, 15000);
+
+      wx.getLocation({
+        type: 'gcj02',
+        success: (res) => {
+          const location = { latitude: res.latitude, longitude: res.longitude };
+          const detectedCity = lookupCityByCoords(res.latitude, res.longitude);
+          const patch = {
+            location,
+            locating: false,
+            sortByDistance: true,
+          };
+          if (detectedCity && !this.cityManuallyChosen) {
+            patch.selectedCity = detectedCity;
+            patch.cityIndex = Math.max(0, this.data.cityOptions.indexOf(detectedCity));
+            saveCity(detectedCity);
+          }
+          this.setData(patch);
+          this.applyFilters();
+          finish(true);
+        },
+        fail: (err) => {
+          console.info('[Location] auto locate skipped:', (err && err.errMsg) || 'unknown');
+          this.setData({ locating: false });
+          this.applyFilters();
+          finish(false);
+        },
+      });
+    });
+  },
+
+  onCityChange(e) {
+    const idx = Number(e.detail.value);
+    const city = this.data.cityOptions[idx] || '全部';
+    this.cityManuallyChosen = true;
+    saveCity(city);
+    this.setData({ selectedCity: city, cityIndex: idx });
+    this.applyFilters();
+    if (city !== '全部' && !this.data.location) {
+      this.autoLocate();
+    }
+  },
+
+  goProfile() {
+    wx.switchTab({ url: '/pages/profile/profile' });
   },
 
   async loadActivities(silent) {
@@ -64,7 +169,7 @@ Page({
           .from('activities')
           .select('id, title, cover_path, start_time, end_time, capacity, fee_cents, level_requirement, status, is_demo, club_id, venue_id, clubs(id, name, city), venues(id, name, address, district, latitude, longitude)')
           .order('start_time', { ascending: true })
-          .limit(120),
+          .limit(200),
         cloud.database.from('activity_seat_stats').select('activity_id, confirmed_count, waitlist_count'),
       ]);
 
@@ -87,6 +192,7 @@ Page({
             title: item.title,
             clubId: item.club_id,
             clubName: (club && club.name) || '独立俱乐部',
+            clubCity: (club && club.city) || '',
             venueId: item.venue_id,
             venueName: (venue && venue.name) || '羽毛球馆',
             venueAddress: (venue && venue.address) || '',
@@ -131,7 +237,7 @@ Page({
   },
 
   applyFilters() {
-    const { rawList, keyword, dateFilter, quickFilter, sortByDistance, location } = this.data;
+    const { rawList, keyword, dateFilter, quickFilter, location, selectedCity } = this.data;
     const kw = keyword.trim().toLowerCase();
     const todayStr = localDateStr(new Date());
     const tomorrowDate = new Date();
@@ -141,8 +247,9 @@ Page({
 
     let list = rawList.filter((item) => {
       if (item.startMs < nowMs - 30 * 60 * 1000) return false;
+      if (!matchesCity(item, selectedCity)) return false;
       if (kw) {
-        const hay = `${item.title} ${item.clubName} ${item.venueName} ${item.district}`.toLowerCase();
+        const hay = `${item.title} ${item.clubName} ${item.clubCity} ${item.venueName} ${item.district}`.toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       if (dateFilter && item.isoDate !== dateFilter) return false;
@@ -167,15 +274,23 @@ Page({
       list = list.map((item) => Object.assign({}, item, { distanceText: '', distanceMeters: null }));
     }
 
-    if (sortByDistance && location) {
-      list.sort((a, b) => {
-        if (a.distanceMeters === null) return 1;
-        if (b.distanceMeters === null) return -1;
+    // 默认按活动所在球馆距离从近到远排序；无定位或无坐标时按开场时间排序
+    list.sort((a, b) => {
+      if (location && a.distanceMeters !== null && b.distanceMeters !== null && a.distanceMeters !== b.distanceMeters) {
         return a.distanceMeters - b.distanceMeters;
-      });
-    }
+      }
+      if (location && (a.distanceMeters === null) !== (b.distanceMeters === null)) {
+        return a.distanceMeters === null ? 1 : -1;
+      }
+      return a.startMs - b.startMs;
+    });
 
-    this.setData({ activities: list, totalCount: list.length });
+    let sortLabel = '按活动时间排序';
+    if (location) sortLabel = '已按球馆距离从近到远排序';
+    else if (this.data.locating) sortLabel = '正在获取你的位置...';
+    else if (selectedCity !== '全部') sortLabel = selectedCity + ' · 按时间排序';
+
+    this.setData({ activities: list, totalCount: list.length, sortLabel });
   },
 
   onKeywordInput(e) {
@@ -205,52 +320,10 @@ Page({
     this.applyFilters();
   },
 
-  toggleSort() {
-    if (!this.data.location) {
-      this.requestLocation(true);
-      return;
-    }
-    this.setData({ sortByDistance: !this.data.sortByDistance });
-    this.applyFilters();
-  },
-
-  requestLocation() {
-    if (this.data.locating) return;
-    this.setData({ locating: true });
-    wx.getLocation({
-      type: 'gcj02',
-      success: (res) => {
-        this.setData({
-          location: { latitude: res.latitude, longitude: res.longitude },
-          locating: false,
-          sortByDistance: true,
-          locationLabel: '已定位 · 按距离从近到远',
-        });
-        this.applyFilters();
-        wx.showToast({ title: '已按距离排序', icon: 'success' });
-      },
-      fail: (err) => {
-        this.setData({ locating: false });
-        const msg = (err && err.errMsg) || '';
-        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0 || msg.indexOf('permission') >= 0) {
-          wx.showModal({
-            title: '需要位置权限',
-            content: '开启位置权限后，可按距离查找离你最近的羽毛球馆活动。',
-            confirmText: '去开启',
-            cancelText: '暂不开启',
-            success: (m) => {
-              if (m.confirm) wx.openSetting();
-            },
-          });
-        } else {
-          wx.showToast({ title: '定位失败，可搜索球馆名称', icon: 'none' });
-        }
-      },
-    });
-  },
-
   resetFilters() {
-    this.setData({ keyword: '', dateFilter: '', dateFilterShort: '', quickFilter: 'all', sortByDistance: false });
+    this.cityManuallyChosen = true;
+    saveCity('全部');
+    this.setData({ keyword: '', dateFilter: '', dateFilterShort: '', quickFilter: 'all', selectedCity: '全部', cityIndex: 0 });
     this.applyFilters();
   },
 

@@ -1,6 +1,8 @@
 const { cloud } = require('../../utils/cloud');
 const { formatDateTime, formatYuan, formatMoneyLabel } = require('../../utils/format');
 const { payStatusLabel } = require('../../utils/offline-pay');
+const { genderDisplay } = require('../../utils/format');
+const { resolveSignedUrls } = require('../../utils/storage');
 
 Page({
   data: {
@@ -60,7 +62,7 @@ Page({
 
       const { data: regs, error: regErr } = await cloud.database
         .from('registrations')
-        .select('id, user_id, user_nickname, user_level, status, waitlist_no, amount_cents, pay_status, note, cancel_reason, created_at')
+        .select('id, user_id, user_nickname, user_avatar, user_level, user_gender, status, waitlist_no, amount_cents, pay_status, note, cancel_reason, created_at')
         .eq('activity_id', this.activityId)
         .order('created_at', { ascending: true })
         .limit(1000);
@@ -86,10 +88,17 @@ Page({
         }));
       const pendingRefundCents = pendingRefunds.reduce((s, r) => s + Number(String(r.amountText).replace('¥', '')) * 100, 0);
 
-      const mapRow = (r) => ({
+      const signedMap = await resolveSignedUrls((regs || []).map((r) => r.user_avatar));
+      const mapRow = (r, idx) => {
+        const g = genderDisplay(r.user_gender);
+        return {
         id: r.id,
+        seq: idx + 1,
         nickname: r.user_nickname || '球友',
         initial: (r.user_nickname || '球').slice(0, 1),
+        avatarUrl: r.user_avatar ? (signedMap[r.user_avatar] || '') : '',
+        genderSymbol: g.genderSymbol,
+        genderClass: g.genderClass,
         level: r.user_level || '未填等级',
         status: r.status,
         waitlistNo: r.waitlist_no || 0,
@@ -98,12 +107,13 @@ Page({
         payStatus: r.pay_status,
         note: r.note || '',
         cancelReason: r.cancel_reason || '',
-      });
+        };
+      };
 
       const all = (regs || []).map(mapRow);
-      const confirmedList = all.filter((r) => r.status === 'confirmed');
-      const waitlistList = all.filter((r) => r.status === 'waitlist').sort((a, b) => a.waitlistNo - b.waitlistNo);
-      const cancelledList = all.filter((r) => r.status === 'cancelled').reverse();
+      const confirmedList = all.filter((r) => r.status === 'confirmed').map((r, i) => Object.assign({}, r, { seq: i + 1 }));
+      const waitlistList = all.filter((r) => r.status === 'waitlist').sort((a, b) => a.waitlistNo - b.waitlistNo).map((r, i) => Object.assign({}, r, { seq: i + 1 }));
+      const cancelledList = all.filter((r) => r.status === 'cancelled').reverse().map((r, i) => Object.assign({}, r, { seq: i + 1 }));
       const paidCents = (regs || [])
         .filter((r) => r.status === 'confirmed' && r.pay_status === 'paid')
         .reduce((s, r) => s + Number(r.amount_cents || 0), 0);

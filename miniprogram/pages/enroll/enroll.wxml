@@ -73,6 +73,19 @@
           <text class="edit-link" bindtap="goEditProfile">修改资料</text>
         </view>
 
+        <view class="field-block gender-field" id="gender-section">
+          <text class="field-label">性别（报名名单展示）</text>
+          <view class="gender-options">
+            <view class="gender-option {{gender === 'male' ? 'male-active' : ''}}" data-gender="male" bindtap="onGenderTap">
+              <text class="gender-sym male-sym">♂</text><text>男</text>
+            </view>
+            <view class="gender-option {{gender === 'female' ? 'female-active' : ''}}" data-gender="female" bindtap="onGenderTap">
+              <text class="gender-sym female-sym">♀</text><text>女</text>
+            </view>
+          </view>
+          <view class="field-tip">报名名单与候补名单将以 ♂ / ♀ 显示，修改后会同步到你已报名的活动</view>
+        </view>
+
         <view class="fee-box">
           <view>
             <view class="fee-k">每人活动费用</view>

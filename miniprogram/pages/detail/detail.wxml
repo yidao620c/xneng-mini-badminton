@@ -82,27 +82,18 @@
     <view class="section-block card">
       <view class="row-between">
         <text class="section-title">球馆与导航</text>
-        <text class="district-tag">{{venue.district}}</text>
+        <text wx:if="{{venue.district}}" class="district-tag">{{venue.district}}</text>
       </view>
       <view class="venue-name">{{venue.name}}</view>
-      <view class="venue-address">{{venue.address}}</view>
+      <view wx:if="{{venue.address}}" class="venue-address-row" bindtap="openWechatNav">
+        <text class="venue-address">{{venue.address}}</text>
+        <view wx:if="{{venue.latitudeNum && venue.longitudeNum}}" class="map-entry">
+          <image class="map-icon" src="/assets/map-icon.png" mode="aspectFit" />
+          <text class="map-label">地图</text>
+        </view>
+      </view>
 
       <map wx:if="{{markers.length > 0}}" id="venueMap" class="venue-map" latitude="{{venue.latitudeNum}}" longitude="{{venue.longitudeNum}}" scale="{{16}}" markers="{{markers}}" show-location="{{false}}"></map>
-
-      <view class="nav-btns">
-        <button class="nav-btn nav-wechat" bindtap="openWechatNav">
-          <text class="nav-t">微信地图</text>
-          <text class="nav-s">内置导航</text>
-        </button>
-        <button class="nav-btn nav-amap" bindtap="openAmap">
-          <text class="nav-t">高德地图</text>
-          <text class="nav-s">复制导航链接</text>
-        </button>
-        <button class="nav-btn nav-baidu" bindtap="openBaidu">
-          <text class="nav-t">百度地图</text>
-          <text class="nav-s">复制导航链接</text>
-        </button>
-      </view>
     </view>
 
     <view class="section-block card">
@@ -111,23 +102,52 @@
         <text class="muted">按报名时间</text>
       </view>
       <view wx:if="{{confirmedList.length === 0}}" class="roster-empty">还没有球友报名，快来抢沙发～</view>
-      <view class="roster-grid">
-        <view wx:for="{{confirmedList}}" wx:key="id" class="roster-person">
-          <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" class="avatar" mode="aspectFill" />
-          <view wx:else class="avatar avatar-text">{{item.initial}}</view>
-          <view class="p-name">{{item.nickname}}</view>
-          <view class="p-level">{{item.level}}</view>
+      <block wx:else>
+        <view class="roster-head">
+          <text class="col-seq">序号</text>
+          <text class="col-avatar">头像</text>
+          <text class="col-name">昵称</text>
+          <text class="col-gender">性别</text>
+          <text class="col-level">等级</text>
         </view>
-      </view>
+        <view wx:for="{{confirmedList}}" wx:key="id" class="roster-row">
+          <text class="col-seq seq-num">{{item.seq}}</text>
+          <view class="col-avatar">
+            <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" class="r-avatar" mode="aspectFill" />
+            <view wx:else class="r-avatar r-avatar-text">{{item.initial}}</view>
+          </view>
+          <text class="col-name r-name">{{item.nickname}}</text>
+          <text class="col-gender r-gender {{item.genderClass}}">{{item.genderSymbol}}</text>
+          <text class="col-level r-level">{{item.level}}</text>
+        </view>
+      </block>
+    </view>
 
-      <view wx:if="{{waitlistList.length > 0}}" class="wl-section">
-        <view class="wl-title">候补队列（{{waitlistCount}}）</view>
-        <view wx:for="{{waitlistList}}" wx:key="id" class="wl-row">
-          <text class="wl-no">第 {{item.seq}} 位</text>
-          <text class="wl-name">{{item.nickname}}</text>
-          <text class="muted">{{item.level}}</text>
-        </view>
+    <view class="section-block card waitlist-card">
+      <view class="row-between">
+        <text class="section-title">候补名单（{{waitlistCount}}）</text>
+        <text class="wl-tip">空出名额按序递补</text>
       </view>
+      <view wx:if="{{waitlistList.length === 0}}" class="roster-empty">当前暂无候补球友</view>
+      <block wx:else>
+        <view class="roster-head">
+          <text class="col-seq">序号</text>
+          <text class="col-avatar">头像</text>
+          <text class="col-name">昵称</text>
+          <text class="col-gender">性别</text>
+          <text class="col-level">等级</text>
+        </view>
+        <view wx:for="{{waitlistList}}" wx:key="id" class="roster-row">
+          <text class="col-seq seq-num wait-seq">{{item.seq}}</text>
+          <view class="col-avatar">
+            <image wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" class="r-avatar" mode="aspectFill" />
+            <view wx:else class="r-avatar r-avatar-wait">{{item.initial}}</view>
+          </view>
+          <text class="col-name r-name">{{item.nickname}}</text>
+          <text class="col-gender r-gender {{item.genderClass}}">{{item.genderSymbol}}</text>
+          <text class="col-level r-level">{{item.level}}</text>
+        </view>
+      </block>
     </view>
 
     <view wx:if="{{myReg && myReg.status !== 'cancelled'}}" class="section-block my-status card">
@@ -153,7 +173,7 @@
       </view>
       <button wx:if="{{isOwner}}" class="btn-outline bar-btn admin-bar-btn" bindtap="goAdmin">管理活动</button>
       <button wx:if="{{activity.status !== 'published' || isStarted}}" class="btn-primary bar-btn main-bar-btn" disabled>{{isStarted ? '报名已截止' : '活动已取消'}}</button>
-      <button wx:elif="{{myReg && myReg.status !== 'cancelled'}}" class="btn-ghost bar-btn main-bar-btn" bindtap="goEnroll">查看我的报名</button>
+      <button wx:elif="{{myReg && myReg.status !== 'cancelled'}}" class="btn-primary bar-btn main-bar-btn" disabled>{{myReg.status === 'waitlist' ? '已候补' : '已报名'}}</button>
       <button wx:else class="btn-primary bar-btn main-bar-btn" bindtap="goEnroll">{{remaining > 0 ? '在线报名' : '名额已满 · 去候补'}}</button>
     </view>
   </block>

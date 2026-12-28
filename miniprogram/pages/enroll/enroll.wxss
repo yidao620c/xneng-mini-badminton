@@ -125,3 +125,25 @@
 .action-btn { width: 100%; margin-bottom: 20rpx; }
 .pay-card-space { text-align: left; margin: 24rpx 0; }
 .after-pay-tip { font-size: 23rpx; color: #6B7C72; line-height: 1.5; margin-top: 14rpx; text-align: center; }
+
+.gender-field { margin-top: 24rpx; }
+.gender-options { display: flex; gap: 20rpx; }
+.gender-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: 20rpx;
+  background: #F3F6F2;
+  border: 2rpx solid #E4ECE5;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #253A31;
+}
+.gender-sym { font-size: 34rpx; font-weight: 700; margin-right: 10rpx; }
+.male-sym { color: #2B7DE9; }
+.female-sym { color: #E04F8A; }
+.male-active { background: #EAF3FE; border-color: #2B7DE9; color: #1A5EC4; }
+.female-active { background: #FDEFF5; border-color: #E04F8A; color: #B8336B; }
+.field-tip { font-size: 23rpx; color: #68776F; margin-top: 12rpx; line-height: 1.5; }

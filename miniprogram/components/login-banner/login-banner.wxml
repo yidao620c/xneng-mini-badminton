@@ -6,52 +6,5 @@
     {{loading ? '微信授权中...' : '微信一键授权登录'}}
   </button>
   <view wx:if="{{errorMsg}}" class="login-error">{{errorMsg}}</view>
-  <view class="login-tip">仅使用微信授权登录：用于确认报名人身份、同步报名记录与识别俱乐部群主权限</view>
-</view>
-
-<!-- 首次登录：一键选用微信头像与昵称 -->
-<view wx:if="{{showSetup}}" class="setup-mask" catchtouchmove="noop">
-  <view class="setup-modal">
-    <view class="setup-title">使用微信头像与昵称</view>
-    <view class="setup-desc">微信隐私规则要求本人点选确认，各点一下即可默认使用你的微信资料：</view>
-
-    <form bindsubmit="onSaveSetup">
-      <view class="setup-avatar-row">
-        <button class="setup-avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onSetupChooseAvatar">
-          <image wx:if="{{setupAvatarPreview}}" src="{{setupAvatarPreview}}" class="setup-avatar-img" mode="aspectFill" />
-          <view wx:else class="setup-avatar-placeholder">点选头像</view>
-        </button>
-        <view class="setup-step-tips">
-          <view class="setup-step-title">1. 点击左侧圆形头像框</view>
-          <view class="setup-step-sub">弹出的选择器第一项就是你的「微信头像」，点一下即选中</view>
-          <view wx:if="{{setupUploading}}" class="setup-uploading">头像上传中...</view>
-        </view>
-      </view>
-
-      <view class="setup-field">
-        <view class="setup-label">2. 点击昵称框，填入微信昵称</view>
-        <input
-          type="nickname"
-          name="nickname"
-          class="setup-input"
-          maxlength="32"
-          placeholder="点我 → 点键盘上方的微信昵称"
-          value="{{setupNickname}}"
-          bindinput="onSetupNicknameInput"
-        />
-      </view>
-
-      <view wx:if="{{setupError}}" class="login-error">{{setupError}}</view>
-
-      <button
-        class="btn-primary setup-save-btn"
-        form-type="submit"
-        loading="{{setupSaving}}"
-        disabled="{{setupSaving || setupUploading}}"
-      >
-        {{setupSaving ? '正在保存...' : (setupAvatarPath && setupNickname ? '确认使用微信头像与昵称' : '保存个人资料')}}
-      </button>
-      <button class="setup-skip-btn" disabled="{{setupSaving}}" bindtap="onSkipSetup">暂不设置，稍后再填</button>
-    </form>
-  </view>
+  <view class="login-tip">仅使用微信授权登录：新用户自动分配唯一中文昵称，可在「我的 → 编辑资料」中修改</view>
 </view>

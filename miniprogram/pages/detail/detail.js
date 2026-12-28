@@ -6,7 +6,7 @@ const {
   formatMoneyLabel,
   hoursUntil,
   parseDate,
-  gcj02ToBd09,
+  genderDisplay,
 } = require('../../utils/format');
 
 Page({
@@ -76,7 +76,7 @@ Page({
 
       const { data: regs, error: regError } = await cloud.database
         .from('registrations')
-        .select('id, user_id, user_nickname, user_avatar, user_level, status, waitlist_no, amount_cents, pay_status, created_at')
+        .select('id, user_id, user_nickname, user_avatar, user_level, user_gender, status, waitlist_no, amount_cents, pay_status, created_at')
         .eq('activity_id', this.activityId)
         .order('created_at', { ascending: true })
         .limit(600);
@@ -84,10 +84,12 @@ Page({
       if (regError) throw new Error(regError.message || '报名数据加载失败');
 
       const allRegs = regs || [];
-      const confirmedRaw = allRegs.filter((r) => r.status === 'confirmed');
+      const confirmedRaw = allRegs
+        .filter((r) => r.status === 'confirmed')
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || (a.id - b.id));
       const waitlistRaw = allRegs
         .filter((r) => r.status === 'waitlist')
-        .sort((a, b) => (a.waitlist_no || 0) - (b.waitlist_no || 0));
+        .sort((a, b) => (a.waitlist_no || 0) - (b.waitlist_no || 0) || (a.id - b.id));
 
       const myActive = uid ? allRegs.find((r) => r.user_id === uid && (r.status === 'confirmed' || r.status === 'waitlist')) : null;
       const myLastCancelled = uid && !myActive ? allRegs.filter((r) => r.user_id === uid && r.status === 'cancelled').slice(-1)[0] : null;
@@ -95,21 +97,22 @@ Page({
 
       const signedMap = await resolveSignedUrls(allRegs.map((r) => r.user_avatar));
 
-      const confirmedList = confirmedRaw.map((r, idx) => ({
-        id: r.id,
-        seq: idx + 1,
-        nickname: r.user_nickname || '球友',
-        level: r.user_level || '新手入门',
-        avatarUrl: r.user_avatar ? (signedMap[r.user_avatar] || '') : '',
-        initial: (r.user_nickname || '球').slice(0, 1),
-      }));
+      const mapRosterItem = (r, idx) => {
+        const genderInfo = genderDisplay(r.user_gender);
+        return {
+          id: r.id,
+          seq: idx + 1,
+          nickname: r.user_nickname || '球友',
+          level: r.user_level || '新手入门',
+          avatarUrl: r.user_avatar ? (signedMap[r.user_avatar] || '') : '',
+          initial: (r.user_nickname || '球').slice(0, 1),
+          genderSymbol: genderInfo.genderSymbol,
+          genderClass: genderInfo.genderClass,
+        };
+      };
 
-      const waitlistList = waitlistRaw.map((r, idx) => ({
-        id: r.id,
-        seq: r.waitlist_no || idx + 1,
-        nickname: r.user_nickname || '球友',
-        level: r.user_level || '',
-      }));
+      const confirmedList = confirmedRaw.map(mapRosterItem);
+      const waitlistList = waitlistRaw.map(mapRosterItem);
 
       let myRegStatusText = '';
       if (myReg) {
@@ -160,7 +163,7 @@ Page({
           fullStart: `${dt.dateLabel} ${dt.timeRange.split(' - ')[0]}`,
         }),
         club,
-        venue: venue ? Object.assign({}, venue, { latitudeNum: Number(venue.latitude), longitudeNum: Number(venue.longitude) }) : null,
+        venue: venue ? Object.assign({}, venue, { district: (venue.district || '').trim(), address: (venue.address || '').trim(), latitudeNum: Number(venue.latitude), longitudeNum: Number(venue.longitude) }) : null,
         coverUrl,
         confirmedList,
         waitlistList,
@@ -190,46 +193,20 @@ Page({
   openWechatNav() {
     const v = this.data.venue;
     if (!v) return;
+    const latitude = Number(v.latitude);
+    const longitude = Number(v.longitude);
+    if (!latitude || !longitude) {
+      wx.showToast({ title: '该球馆暂未设置位置坐标', icon: 'none' });
+      return;
+    }
     wx.openLocation({
-      latitude: Number(v.latitude),
-      longitude: Number(v.longitude),
-      name: v.name,
-      address: v.address,
+      latitude,
+      longitude,
+      name: v.name || '球馆位置',
+      address: v.address || '',
       scale: 18,
-    });
-  },
-
-  openAmap() {
-    const v = this.data.venue;
-    if (!v) return;
-    const url = `https://uri.amap.com/navigation?to=${v.longitude},${v.latitude},${encodeURIComponent(v.name)}&mode=car&src=feixiongbadminton&coordinate=gcj02&callnative=1`;
-    wx.setClipboardData({
-      data: url,
-      success: () => {
-        wx.showModal({
-          title: '高德导航链接已复制',
-          content: `小程序受平台限制不能直接拉起第三方 App。链接已复制到剪贴板，可在 Safari/浏览器中打开自动唤起高德地图（未安装则进入高德网页版）。\n\n目的地：${v.name}`,
-          showCancel: false,
-          confirmText: '知道了',
-        });
-      },
-    });
-  },
-
-  openBaidu() {
-    const v = this.data.venue;
-    if (!v) return;
-    const bd = gcj02ToBd09(Number(v.longitude), Number(v.latitude));
-    const url = `https://api.map.baidu.com/direction?destination=latlng:${bd.latitude.toFixed(6)},${bd.longitude.toFixed(6)}|name:${encodeURIComponent(v.name)}&mode=driving&output=html&src=webapp.feixiongbadminton`;
-    wx.setClipboardData({
-      data: url,
-      success: () => {
-        wx.showModal({
-          title: '百度导航链接已复制',
-          content: `坐标已换算为百度坐标。链接已复制到剪贴板，粘贴到手机浏览器打开即可使用百度地图驾车导航。\n\n目的地：${v.name}`,
-          showCancel: false,
-          confirmText: '知道了',
-        });
+      fail: () => {
+        wx.showToast({ title: '打开地图失败，请稍后重试', icon: 'none' });
       },
     });
   },

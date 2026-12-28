@@ -149,7 +149,7 @@
       </view>
 
       <button class="btn-primary publish-btn" disabled="{{submitting || uploading}}" loading="{{submitting}}" bindtap="onSubmit">
-        {{submitting ? '正在发布到云端...' : '发布活动报名帖'}}
+        {{submitting ? '正在发布...' : '发布活动'}}
       </button>
     </view>
     <view class="page-bottom-safe"></view>
