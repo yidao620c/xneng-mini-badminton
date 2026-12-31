@@ -24,7 +24,7 @@
       </view>
       <view class="hero-headline">今天下班，<text class="lime-text">去打球。</text></view>
       <view class="hero-sub-row">
-        <text class="hero-sub">按球馆距离找局，满员自动排队候补</text>
+        <text class="hero-sub">按城市找球局，满员自动排队候补</text>
         <view class="club-pill" bindtap="goManage">俱乐部发帖</view>
       </view>
     </view>
@@ -54,9 +54,9 @@
       </view>
     </scroll-view>
 
-    <view class="loc-bar">
+    <view class="sort-bar">
       <view class="sort-summary">
-        <view class="loc-dot {{location ? 'dot-on' : ''}}"></view>
+        <view class="sort-dot dot-on"></view>
         <text>{{sortLabel}}</text>
       </view>
       <text class="count-text">共 {{totalCount}} 场球局</text>
@@ -126,7 +126,6 @@
             <view class="venue-name">{{item.venueName}}</view>
             <view class="venue-sub">
               <text>{{item.district}}</text>
-              <text wx:if="{{item.distanceText}}" class="dist-tag">距你 {{item.distanceText}}</text>
             </view>
           </view>
         </view>

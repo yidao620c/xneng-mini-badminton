@@ -147,14 +147,6 @@
 .venue-name { font-size: 32rpx; font-weight: 800; margin-top: 20rpx; }
 .venue-address { font-size: 25rpx; color: #68776F; margin-top: 8rpx; }
 
-.venue-map {
-  width: 100%;
-  height: 340rpx;
-  border-radius: 20rpx;
-  margin-top: 22rpx;
-  overflow: hidden;
-}
-
 .venue-address-row {
   display: flex;
   align-items: center;
@@ -169,26 +161,14 @@
   padding-right: 20rpx;
 }
 
-.map-entry {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.copy-address-tag {
   flex-shrink: 0;
-  margin-left: 12rpx;
-  padding: 6rpx 0 6rpx 12rpx;
-}
-
-.map-icon {
-  width: 44rpx;
-  height: 44rpx;
-}
-
-.map-label {
   font-size: 22rpx;
   color: #0B6B4F;
-  line-height: 1.2;
-  margin-top: 4rpx;
+  font-weight: 600;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #E6F4ED;
 }
 
 .roster-empty { text-align: center; color: #7E8C84; font-size: 25rpx; padding: 36rpx 0; }

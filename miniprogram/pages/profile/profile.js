@@ -3,7 +3,7 @@ const { cloud } = require('../../utils/cloud');
 const { resolveSignedUrls } = require('../../utils/storage');
 const { CITY_LIST, normalizeCity } = require('../../utils/city');
 
-const PROFILE_CITIES = CITY_LIST.map((c) => c.name);
+const PROFILE_CITIES = CITY_LIST;
 
 Page({
   data: {
@@ -116,7 +116,7 @@ Page({
   showAbout() {
     wx.showModal({
       title: '关于飞熊羽毛球',
-      content: '飞熊羽毛球面向业余羽毛球爱好者：以俱乐部群主为组织核心发布活动，支持按球馆距离找局、关键词与日期精确搜索、在线报名与满员候补、球馆地图与多平台导航、费用线下直接付给群主（平台不经手资金）。',
+      content: '飞熊羽毛球面向业余羽毛球爱好者：以俱乐部群主为组织核心发布活动，支持按城市、关键词与日期查找球局，在线报名与满员候补，查看并复制球馆地址，费用线下直接付给群主（平台不经手资金）。',
       showCancel: false,
     });
   },

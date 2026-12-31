@@ -50,8 +50,8 @@
 .mode-tab { flex: 1; text-align: center; padding: 14rpx 0; font-size: 25rpx; font-weight: 700; color: #5B6D62; border-radius: 14rpx; }
 .mode-on { background: #FFFFFF; color: #0B6B4F; }
 
-.map-pick-btn { width: 100%; }
-.coord-ok { margin-top: 14rpx; font-size: 23rpx; color: #0B6B4F; background: #E6F4ED; padding: 12rpx 18rpx; border-radius: 12rpx; }
+.coord-ok { margin-bottom: 6rpx; font-size: 23rpx; color: #0B6B4F; background: #E6F4ED; padding: 12rpx 18rpx; border-radius: 12rpx; line-height: 1.6; }
+.coord-manual { color: #5F6F67; background: #F3F7F3; }
 
 .textarea-box { width: 100%; height: 200rpx; background: #F3F6F2; border: 2rpx solid #E4ECE5; border-radius: 20rpx; padding: 22rpx 24rpx; font-size: 27rpx; }
 

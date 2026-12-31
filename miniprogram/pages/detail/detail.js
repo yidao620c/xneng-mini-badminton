@@ -27,7 +27,6 @@ Page({
     myRegStatusText: '',
     myPayText: '',
     isOwner: false,
-    markers: [],
     isStarted: false,
     canSelfCancel: false,
     selfCancelHint: '',
@@ -65,7 +64,7 @@ Page({
 
       const { data: act, error } = await cloud.database
         .from('activities')
-        .select('id, club_id, owner_id, venue_id, title, cover_path, description, start_time, end_time, capacity, fee_cents, level_requirement, status, is_demo, pay_wechat, clubs(id, name, logo_path, intro, owner_id, contact_wechat), venues(id, name, address, district, latitude, longitude)')
+        .select('id, club_id, owner_id, venue_id, title, cover_path, description, start_time, end_time, capacity, fee_cents, level_requirement, status, is_demo, pay_wechat, clubs(id, name, logo_path, intro, owner_id, contact_wechat), venues(id, name, address, district)')
         .eq('id', this.activityId)
         .maybeSingle();
 
@@ -137,21 +136,6 @@ Page({
       const imgMap = act.cover_path ? await resolveSignedUrls([act.cover_path]) : {};
       const coverUrl = act.cover_path ? (imgMap[act.cover_path] || '') : '';
 
-      const markers = venue ? [{
-        id: venue.id,
-        latitude: Number(venue.latitude),
-        longitude: Number(venue.longitude),
-        title: venue.name,
-        callout: {
-          content: venue.name,
-          color: '#0B6B4F',
-          bgColor: '#FFFFFF',
-          borderRadius: 10,
-          padding: 8,
-          display: 'ALWAYS',
-        },
-      }] : [];
-
       this.setData({
         loading: false,
         activity: Object.assign({}, act, {
@@ -163,7 +147,7 @@ Page({
           fullStart: `${dt.dateLabel} ${dt.timeRange.split(' - ')[0]}`,
         }),
         club,
-        venue: venue ? Object.assign({}, venue, { district: (venue.district || '').trim(), address: (venue.address || '').trim(), latitudeNum: Number(venue.latitude), longitudeNum: Number(venue.longitude) }) : null,
+        venue: venue ? Object.assign({}, venue, { district: (venue.district || '').trim(), address: (venue.address || '').trim() }) : null,
         coverUrl,
         confirmedList,
         waitlistList,
@@ -175,7 +159,6 @@ Page({
         myRegStatusText,
         myPayText: myReg ? payStatusLabel(myReg.pay_status) : '',
         isOwner,
-        markers,
         isStarted,
         canSelfCancel,
         selfCancelHint,
@@ -190,23 +173,15 @@ Page({
     }
   },
 
-  openWechatNav() {
+  copyVenueAddress() {
     const v = this.data.venue;
     if (!v) return;
-    const latitude = Number(v.latitude);
-    const longitude = Number(v.longitude);
-    if (!latitude || !longitude) {
-      wx.showToast({ title: '该球馆暂未设置位置坐标', icon: 'none' });
-      return;
-    }
-    wx.openLocation({
-      latitude,
-      longitude,
-      name: v.name || '球馆位置',
-      address: v.address || '',
-      scale: 18,
-      fail: () => {
-        wx.showToast({ title: '打开地图失败，请稍后重试', icon: 'none' });
+    const address = (v.address || '').trim();
+    if (!address) return;
+    wx.setClipboardData({
+      data: address,
+      success: () => {
+        wx.showToast({ title: '已复制球馆地址，可粘贴到地图 App 查看', icon: 'none', duration: 2200 });
       },
     });
   },

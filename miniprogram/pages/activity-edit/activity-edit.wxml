@@ -99,31 +99,30 @@
     </view>
 
     <view class="card form-card">
-      <view class="section-label">羽毛球馆位置</view>
+      <view class="section-label">羽毛球馆</view>
 
       <view class="mode-tabs">
         <view class="mode-tab {{venueMode === 'preset' ? 'mode-on' : ''}}" data-mode="preset" bindtap="onVenueMode">选择常用球馆</view>
-        <view class="mode-tab {{venueMode === 'custom' ? 'mode-on' : ''}}" data-mode="custom" bindtap="onVenueMode">地图选点球馆</view>
+        <view class="mode-tab {{venueMode === 'custom' ? 'mode-on' : ''}}" data-mode="custom" bindtap="onVenueMode">手动填写球馆</view>
       </view>
 
       <view wx:if="{{venueMode === 'preset'}}" class="field-block">
-        <text class="field-label">球馆名称与位置</text>
+        <text class="field-label">选择球馆</text>
         <picker range="{{venueNames}}" value="{{venueIndex}}" bindchange="onVenueChange">
           <view class="picker-box venue-pick">{{venueNames[venueIndex]}}<text class="arrow">›</text></view>
         </picker>
-        <view class="hint-text">若列表没有目标球馆，请切换到「地图选点球馆」添加。</view>
+        <view class="hint-text">若列表没有目标球馆，请切换到「手动填写球馆」添加。</view>
       </view>
 
       <view wx:else>
-        <button class="btn-outline map-pick-btn" bindtap="chooseVenueOnMap">在地图上选择羽毛球馆</button>
-        <view wx:if="{{customCoordText}}" class="coord-ok">已获取坐标：{{customCoordText}}</view>
+        <view class="coord-ok coord-manual">填写球馆名称和详细地址即可发布，球友可在活动详情页查看并复制地址。</view>
         <view class="field-block" style="margin-top: 20rpx;">
           <text class="field-label">羽毛球馆名称</text>
           <input class="input-box" placeholder="如：XX 羽毛球馆" value="{{customVenueName}}" data-field="customVenueName" bindinput="onInput" />
         </view>
         <view class="field-block">
           <text class="field-label">详细地址</text>
-          <input class="input-box" placeholder="点击地图选点后自动填充" value="{{customVenueAddress}}" data-field="customVenueAddress" bindinput="onInput" />
+          <input class="input-box" placeholder="如：XX 路 88 号 3 楼" value="{{customVenueAddress}}" data-field="customVenueAddress" bindinput="onInput" />
         </view>
       </view>
     </view>

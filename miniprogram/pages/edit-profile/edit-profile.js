@@ -1,5 +1,6 @@
 const { cloud } = require('../../utils/cloud');
 const { uploadImage, resolveSignedUrls } = require('../../utils/storage');
+const { checkFields, showReject } = require('../../utils/content-check');
 
 const LEVELS = ['新手入门', 'L1 初级', 'L2 进阶', 'L3 中级', 'L4 中高级', 'L5 高级', '教练/专业级'];
 
@@ -95,6 +96,15 @@ Page({
     }
     if (nickname.length > 32) {
       wx.showToast({ title: '昵称最长 32 个字', icon: 'none' });
+      return;
+    }
+    const contentRes = checkFields([
+      { value: nickname, label: '昵称' },
+      { value: this.data.city, label: '所在城市' },
+      { value: this.data.bio, label: '个人简介' },
+    ]);
+    if (!contentRes.ok) {
+      showReject(contentRes);
       return;
     }
     this.setData({ submitting: true, errorMsg: '' });

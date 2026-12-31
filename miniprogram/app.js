@@ -1,5 +1,5 @@
 try {
-  require('@tencent-ai/workbuddy-analytics').init({ applicationId: '__WORKBUDDY_APPLICATION_ID__' });
+  require('@tencent-ai/workbuddy-analytics').init({ applicationId: 'wbapp_kOyAuxy7R5Pcefx35oTiRx' });
 } catch (_) {}
 
 const { cloud } = require('./utils/cloud');

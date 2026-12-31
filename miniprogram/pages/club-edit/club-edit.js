@@ -1,5 +1,6 @@
 const { cloud } = require('../../utils/cloud');
 const { uploadImage, resolveSignedUrls } = require('../../utils/storage');
+const { checkFields, showReject } = require('../../utils/content-check');
 
 Page({
   data: {
@@ -95,6 +96,15 @@ Page({
     const name = this.data.name.trim();
     if (name.length < 2 || name.length > 40) {
       wx.showToast({ title: '俱乐部名称需 2-40 个字', icon: 'none' });
+      return;
+    }
+    const contentRes = checkFields([
+      { value: name, label: '俱乐部名称' },
+      { value: this.data.city, label: '所在城市' },
+      { value: this.data.intro, label: '俱乐部简介' },
+    ]);
+    if (!contentRes.ok) {
+      showReject(contentRes);
       return;
     }
     this.setData({ submitting: true, errorMsg: '' });

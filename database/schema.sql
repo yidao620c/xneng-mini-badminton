@@ -36,12 +36,10 @@ CREATE TABLE public.venues (
   name       text NOT NULL,
   address    text,
   district   text,
-  latitude   double precision,
-  longitude  double precision,
   created_by text NOT NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now()
 );
-COMMENT ON TABLE public.venues IS '球馆地点';
+COMMENT ON TABLE public.venues IS '球馆地点（仅名称与文字地址，不采集经纬度）';
 
 CREATE TABLE public.activities (
   id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

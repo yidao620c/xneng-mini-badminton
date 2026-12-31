@@ -296,7 +296,7 @@
   color: #FFFFFF;
 }
 
-.loc-bar {
+.sort-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -311,7 +311,7 @@
   font-weight: 600;
 }
 
-.loc-dot {
+.sort-dot {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
@@ -319,7 +319,7 @@
   margin-right: 10rpx;
 }
 
-.loc-dot.dot-on {
+.sort-dot.on {
   background: #12A36D;
 }
 
@@ -547,14 +547,6 @@
   justify-content: flex-end;
   align-items: center;
   gap: 12rpx;
-}
-
-.dist-tag {
-  color: #0B6B4F;
-  background: #E6F4ED;
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
-  font-weight: 700;
 }
 
 .publish-banner {

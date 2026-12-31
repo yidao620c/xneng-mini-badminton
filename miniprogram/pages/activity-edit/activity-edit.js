@@ -1,6 +1,7 @@
 const { cloud } = require('../../utils/cloud');
 const { uploadImage, resolveSignedUrls } = require('../../utils/storage');
 const { localDateStr, localTimeStr } = require('../../utils/format');
+const { checkFields, showReject } = require('../../utils/content-check');
 
 const LEVEL_PRESETS = ['不限等级', '新手友好', 'L2 初级及以上', 'L3 中级及以上', 'L4 中高级对抗'];
 const FEE_PRESETS = [
@@ -36,9 +37,6 @@ Page({
     venueIndex: 0,
     customVenueName: '',
     customVenueAddress: '',
-    customLat: null,
-    customLng: null,
-    customCoordText: '',
     title: '',
     coverPath: '',
     coverPreview: '',
@@ -91,7 +89,7 @@ Page({
     try {
       const [clubRes, venueRes] = await Promise.all([
         cloud.database.from('clubs').select('id, name, contact_wechat').eq('owner_id', uid).order('created_at', { ascending: false }),
-        cloud.database.from('venues').select('id, name, address, district, latitude, longitude').order('name', { ascending: true }).limit(200),
+        cloud.database.from('venues').select('id, name, address, district').order('name', { ascending: true }).limit(200),
       ]);
       if (clubRes.error) throw new Error(clubRes.error.message || '俱乐部加载失败');
       const clubs = clubRes.data || [];
@@ -139,30 +137,6 @@ Page({
 
   onVenueChange(e) {
     this.setData({ venueIndex: Number(e.detail.value) });
-  },
-
-  chooseVenueOnMap() {
-    wx.chooseLocation({
-      success: (res) => {
-        this.setData({
-          customVenueName: this.data.customVenueName || res.name || '',
-          customVenueAddress: res.address || res.name || '',
-          customLat: res.latitude,
-          customLng: res.longitude,
-          customCoordText: `${Number(res.longitude).toFixed(5)}, ${Number(res.latitude).toFixed(5)}`,
-        });
-      },
-      fail: (err) => {
-        const msg = (err && err.errMsg) || '';
-        if (msg.indexOf('cancel') < 0) {
-          wx.showModal({
-            title: '地图选点未完成',
-            content: '若提示无权限，请在小程序设置中允许位置权限后再使用地图选点。',
-            showCancel: false,
-          });
-        }
-      },
-    });
   },
 
   adjustCap(e) {
@@ -221,10 +195,7 @@ Page({
     const name = this.data.customVenueName.trim();
     const address = this.data.customVenueAddress.trim();
     if (name.length < 2) throw new Error('请填写羽毛球馆名称');
-    if (!address) throw new Error('请填写或选择球馆详细地址');
-    if (this.data.customLat === null || this.data.customLng === null) {
-      throw new Error('请点击「地图选点」获取球馆精确经纬度，便于附近搜索与导航');
-    }
+    if (!address) throw new Error('请填写球馆详细地址');
     const exist = await cloud.database
       .from('venues')
       .select('id')
@@ -238,8 +209,6 @@ Page({
       .insert({
         name,
         address,
-        latitude: Number(this.data.customLat),
-        longitude: Number(this.data.customLng),
       })
       .select('id');
     if (error || !data || !data.length) throw new Error((error && error.message) || '新增羽毛球馆失败');
@@ -257,6 +226,21 @@ Page({
     const title = this.data.title.trim();
     if (title.length < 2 || title.length > 60) {
       wx.showToast({ title: '活动名称需 2-60 个字', icon: 'none' });
+      return;
+    }
+
+    const contentFields = [
+      { value: title, label: '活动名称' },
+      { value: this.data.levelRequirement, label: '等级要求' },
+      { value: this.data.description, label: '活动说明' },
+    ];
+    if (this.data.venueMode === 'custom') {
+      contentFields.push({ value: this.data.customVenueName, label: '球馆名称' });
+      contentFields.push({ value: this.data.customVenueAddress, label: '球馆地址' });
+    }
+    const contentRes = checkFields(contentFields);
+    if (!contentRes.ok) {
+      showReject(contentRes);
       return;
     }
 

@@ -70,22 +70,6 @@ function formatMoneyLabel(cents) {
   return Number(cents || 0) === 0 ? '免费' : '¥' + formatYuan(cents);
 }
 
-function haversineMeters(lat1, lng1, lat2, lng2) {
-  const rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad;
-  const dLng = (lng2 - lng1) * rad;
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return 6371000 * c;
-}
-
-function formatDistance(meters) {
-  if (meters === null || meters === undefined || isNaN(meters)) return '';
-  if (meters < 1000) return Math.round(meters) + 'm';
-  return (meters < 10000 ? (meters / 1000).toFixed(1) : String(Math.round(meters / 1000))) + 'km';
-}
-
 function hoursUntil(ts) {
   return (parseDate(ts).getTime() - Date.now()) / 3600000;
 }
@@ -93,17 +77,6 @@ function hoursUntil(ts) {
 function formatTimeAgo(ts) {
   const d = parseDate(ts);
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-// GCJ-02 转 BD-09，供百度地图导航 URL 使用，避免火星坐标直接传给百度产生偏移
-function gcj02ToBd09(lng, lat) {
-  const xPi = (Math.PI * 3000.0) / 180.0;
-  const z = Math.sqrt(lng * lng + lat * lat) + 0.00002 * Math.sin(lat * xPi);
-  const theta = Math.atan2(lat, lng) + 0.000003 * Math.cos(lng * xPi);
-  return {
-    longitude: z * Math.cos(theta) + 0.0065,
-    latitude: z * Math.sin(theta) + 0.006,
-  };
 }
 
 function genderDisplay(gender) {
@@ -121,9 +94,6 @@ module.exports = {
   relativeDayLabel,
   formatYuan,
   formatMoneyLabel,
-  haversineMeters,
-  formatDistance,
   hoursUntil,
   formatTimeAgo,
-  gcj02ToBd09,
 };

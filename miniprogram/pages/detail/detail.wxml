@@ -81,19 +81,14 @@
 
     <view class="section-block card">
       <view class="row-between">
-        <text class="section-title">球馆与导航</text>
+        <text class="section-title">球馆地址</text>
         <text wx:if="{{venue.district}}" class="district-tag">{{venue.district}}</text>
       </view>
       <view class="venue-name">{{venue.name}}</view>
-      <view wx:if="{{venue.address}}" class="venue-address-row" bindtap="openWechatNav">
+      <view wx:if="{{venue.address}}" class="venue-address-row" bindtap="copyVenueAddress">
         <text class="venue-address">{{venue.address}}</text>
-        <view wx:if="{{venue.latitudeNum && venue.longitudeNum}}" class="map-entry">
-          <image class="map-icon" src="/assets/map-icon.png" mode="aspectFit" />
-          <text class="map-label">地图</text>
-        </view>
+        <text class="copy-address-tag">复制地址</text>
       </view>
-
-      <map wx:if="{{markers.length > 0}}" id="venueMap" class="venue-map" latitude="{{venue.latitudeNum}}" longitude="{{venue.longitudeNum}}" scale="{{16}}" markers="{{markers}}" show-location="{{false}}"></map>
     </view>
 
     <view class="section-block card">

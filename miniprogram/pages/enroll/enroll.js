@@ -1,5 +1,6 @@
 const { cloud } = require('../../utils/cloud');
 const { formatDateTime, formatMoneyLabel, formatYuan } = require('../../utils/format');
+const { checkFields, showReject } = require('../../utils/content-check');
 
 Page({
   data: {
@@ -117,6 +118,11 @@ Page({
     if (this.data.gender !== 'male' && this.data.gender !== 'female') {
       wx.showToast({ title: '请先选择性别（男 / 女）', icon: 'none' });
       wx.pageScrollTo({ selector: '#gender-section', duration: 200 });
+      return;
+    }
+    const noteRes = checkFields([{ value: this.data.note, label: '报名备注' }]);
+    if (!noteRes.ok) {
+      showReject(noteRes);
       return;
     }
     this.setData({ submitting: true, errorMsg: '' });

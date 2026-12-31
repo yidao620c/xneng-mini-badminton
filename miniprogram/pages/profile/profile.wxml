@@ -10,7 +10,7 @@
     <login-banner bind:signedin="onSignedIn" />
     <view class="card feature-intro">
       <view class="fi-title">球友与群主都能在这里</view>
-      <view class="fi-item">按定位查找最近的羽毛球馆活动</view>
+      <view class="fi-item">按城市、关键词与日期查找羽毛球活动</view>
       <view class="fi-item">维护头像、昵称、羽毛球等级等个人资料</view>
       <view class="fi-item">在线报名、满员候补、24 小时自助取消（费用线下结算）</view>
       <view class="fi-item">创建俱乐部成为群主，发布并管理活动报名帖</view>

@@ -2,12 +2,15 @@
 
 面向业余羽毛球爱好者与俱乐部群主的同城球局报名微信小程序。原生 WXML / WXSS / JavaScript 开发，后端基于 **WorkBuddy Cloud Service**（PostgreSQL + PostgREST 风格查询 + RLS 行级权限 + RPC + 云存储 + 微信授权登录），不依赖自建服务器，也不使用微信原生 `wx.cloud` 云开发。
 
-<p align="left">
-  <img src="miniprogram/assets/brand-logo.png" width="120" alt="飞熊羽毛球 Logo">
-</p>
+![](generated-images/screenshot.png)
+
+小程序二维码：
+
+![](generated-images/qrcode.png)
 
 > 品牌口号：业余球友的同城球局接龙平台。  
-> 当前版本：`1.0.0`。代码默认使用 `touristappid`，开箱即可在微信开发者工具里浏览界面；微信登录、图片上传与真机能力需要绑定有效小程序 AppID。
+>
+> **上架版本说明（不采集地理位置）**：本版本不获取、不保存用户的任何地理位置信息，不使用 `wx.getLocation`、`wx.chooseLocation`、`wx.openLocation`，`app.json` 中也没有 `requiredPrivateInfos` 与 `permission` 声明。首页按城市、关键词与日期筛选并按开场时间排序；发布活动时手动填写球馆名称与详细地址（不存经纬度）；详情页展示文字地址并支持一键复制，可粘贴到第三方地图 App 自行导航。
 
 ---
 
@@ -32,12 +35,9 @@
 
 ### 球友端
 
-- **找球局**：首页按定位距离排序（Haversine 公式计算直线距离），支持关键词搜索（活动名、俱乐部名、球馆名）、日期筛选、快捷条件筛选与下拉刷新。
+- **找球局**：首页按城市、关键词（活动名、俱乐部名、球馆名）、日期与快捷条件筛选，默认按开场时间排序，支持下拉刷新。
 - **看详情**：查看活动时间、费用、水平要求、场地信息、已报名名单和候补队列，封面图支持大图预览。
-- **球馆导航**：
-  - 内置地图位置查看（`wx.openLocation`）；
-  - 高德导航：复制带 GCJ-02 坐标的导航 URI 到剪贴板，浏览器打开唤起高德 App / 网页；
-  - 百度导航：自动将 GCJ-02 火星坐标换算为 BD-09 后生成导航链接，复制后在手机浏览器打开。
+- **球馆地址**：详情页展示球馆名称与文字地址，点击「复制地址」写入剪贴板，可粘贴到高德 / 百度等第三方地图 App 搜索导航（小程序不调用任何地图定位接口）。
 - **报名与候补**：满员后自动进入候补队列并生成候补序号；报名结果页直接展示群主收款微信号。
 - **取消规则**：
   - 候补球友可随时自助退出；
@@ -52,7 +52,7 @@
 - **先建俱乐部，再发活动**：用户只有先创建俱乐部才能成为群主并发布活动；活动归属所选俱乐部。
 - **俱乐部资料**：名称、城市、简介、Logo、联系微信号；Logo 上传至云存储。
 - **活动发帖**：
-  - 设置标题、封面、球馆（从球馆库选择或用 `wx.chooseLocation` 地图选点新建）、起止时间、人数、预缴费用（元，内部以“分”存储）、水平要求、备注说明；
+  - 设置标题、封面、球馆（从球馆库选择，或手动填写球馆名称与详细地址新建）、起止时间、人数、预缴费用（元，内部以“分”存储）、水平要求、备注说明；
   - 自动带出俱乐部的收款微信号，单场活动可覆盖；
   - 收费活动未填写收款微信号时会弹窗提醒补填。
 - **报名管理后台**：
@@ -78,7 +78,7 @@
 
 | 角色 | 前置条件 | 能做什么 |
 | --- | --- | --- |
-| 游客 / 未登录用户 | 无需登录 | 浏览首页活动列表、搜索筛选、查看活动详情、查看地图位置 |
+| 游客 / 未登录用户 | 无需登录 | 浏览首页活动列表、搜索筛选、查看活动详情、查看并复制球馆地址 |
 | 已登录球友 | 绑定有效 AppID 并完成微信登录 | 报名 / 候补、自助取消（满足时间规则）、上传头像、编辑资料、查看个人报名与退款对账 |
 | 群主 | 已登录，且是某俱乐部的 `owner_id` | 维护俱乐部、发布活动、管理报名、标记线下收款、取消单人 / 整场、标记线下退款已退还 |
 
@@ -98,7 +98,7 @@
   - `@tencent-ai/workbuddy-cloud-sdk`（构建的小程序包内含云端所需模块）
   - `@tencent-ai/workbuddy-analytics`（埋点初始化失败不影响主业务）
   - 开发依赖 `miniprogram-ci`（脚本手动构建 `miniprogram_npm`）
-- **包体积控制**：主包当前估算约 **0.56 MB**（含构建后的 `miniprogram_npm`），低于微信小程序 2MB 主包上限。
+- **包体积控制**：主包当前估算约 **0.58 MB**（含构建后的 `miniprogram_npm`），低于微信小程序 2MB 主包上限。
 
 ### 技术方案选型说明
 
@@ -161,7 +161,7 @@ wx-mini-program/
 │   └── architecture-options.svg     # README 中的三种后端技术方案架构对比图
 └── miniprogram/                     # 小程序根目录（代码、资源、npm 依赖都在这里）
     ├── app.js                       # 全局会话缓存、个人资料缓存、埋点初始化
-    ├── app.json                     # 页面路由、tabBar、定位权限、基础窗口配置
+    ├── app.json                     # 页面路由、tabBar、基础窗口配置（无位置权限声明）
     ├── app.wxss                     # 全局样式与设计变量
     ├── package.json                 # npm 脚本与依赖声明
     ├── package-lock.json            # 锁定依赖版本（建议提交 Git）
@@ -179,7 +179,9 @@ wx-mini-program/
         ├── cloud.js                 # 初始化 WorkBuddy Cloud 客户端单例
         ├── auth.js                  # wx.login、微信授权登录、登出、读取我的资料
         ├── storage.js               # 图片上传（8MB 上限）与签名 URL 缓存解析
-        ├── format.js                # 日期（兼容 iOS）、金额、距离、GCJ-02 转 BD-09
+        ├── format.js                # 日期（兼容 iOS）、金额、相对时间等格式化
+        ├── city.js                  # 城市列表与城市关键词匹配
+        ├── content-check.js         # 用户发布文本的本地敏感词与违规引流过滤
         ├── offline-pay.js           # 线下收款 / 退款状态文案与取消确认文案
         └── workbuddy-cloud-diagnostics.js  # 云请求诊断封装
 ```
@@ -192,14 +194,14 @@ wx-mini-program/
 
 | 页面路径 | 类型 | 说明 |
 | --- | --- | --- |
-| `pages/index/index` | tabBar | 找球局首页：暖橙/珊瑚色顶部横幅、搜索、日期/快捷筛选、距离排序、活动卡片列表 |
+| `pages/index/index` | tabBar | 找球局首页：暖橙/珊瑚色顶部横幅、城市选择、搜索、日期/快捷筛选、按开场时间排序、活动卡片列表 |
 | `pages/records/records` | tabBar | 报名记录与“退款对账”两个标签；支持退出候补 / 取消报名、查看微信号、联系群主 |
 | `pages/manage/manage` | tabBar | 我的俱乐部：我创建的俱乐部列表与名下发布的活动入口 |
 | `pages/profile/profile` | tabBar | 我的：未登录品牌卡片与规则说明；登录后展示个人资料入口、菜单、关于与登出 |
-| `pages/detail/detail` | 普通页 | 活动详情：名单、候补队列、地图 marker、三种导航方式、分享、报名/取消入口 |
+| `pages/detail/detail` | 普通页 | 活动详情：名单、候补队列、球馆文字地址与复制地址、分享、报名/取消入口 |
 | `pages/enroll/enroll` | 普通页 | 报名确认与结果页：填写备注，展示群主收款微信号及复制组件 |
 | `pages/club-edit/club-edit` | 普通页 | 新建 / 编辑俱乐部资料与联系微信号 |
-| `pages/activity-edit/activity-edit` | 普通页 | 发布活动：选择俱乐部、地图选点新建/选择球馆、上传封面、填写费用和微信号 |
+| `pages/activity-edit/activity-edit` | 普通页 | 发布活动：选择俱乐部、选择常用球馆或手动填写球馆名称与地址、上传封面、填写费用和微信号 |
 | `pages/activity-admin/activity-admin` | 普通页 | 群主报名管理：确认收款、取消单人、整场取消、线下退款待办销账 |
 | `pages/edit-profile/edit-profile` | 普通页 | 编辑个人头像、昵称、等级、城市与简介 |
 
@@ -220,7 +222,7 @@ wx-mini-program/
 | --- | --- | --- |
 | `profiles` | 用户资料 | `owner_id`（关联认证用户）、`nickname`、`avatar_path`、`level`、`city`、`bio`、`updated_at` |
 | `clubs` | 俱乐部 | `id`、`name`、`owner_id`、`city`、`intro`、`logo_path`、`contact_wechat`、`created_at` |
-| `venues` | 球馆地点 | `id`、`name`、`address`、`district`、`latitude`、`longitude`（GCJ-02 坐标） |
+| `venues` | 球馆地点 | `id`、`name`、`address`、`district`（仅文字信息，不存经纬度） |
 | `activities` | 羽毛球活动 | `id`、`club_id`、`owner_id`、`venue_id`、`title`、`cover_path`、`description`、`start_time`、`end_time`、`capacity`、`fee_cents`、`pay_wechat`、`level_requirement`、`status`、`is_demo` |
 | `registrations` | 报名与候补记录 | `id`、`activity_id`、`user_id`、`user_nickname`、`user_avatar`、`user_level`、`status`、`waitlist_no`、`amount_cents`、`pay_status`、`note` |
 | `refunds` | 线下退款对账单 | `id`、`registration_id`、`activity_id`、`user_id`、`amount_cents`、`reason`、`status`（`pending_offline` / `offline_done`）、`remark`、`created_at` |
@@ -268,7 +270,7 @@ wx-mini-program/
 - **Node.js >= 18**（`@tencent-ai/workbuddy-cloud-sdk` 声明要求 Node >= 18，建议使用 Node 20 LTS）。
 - **小程序 AppID**：
   - 只想看界面：`touristappid`（仓库默认值）即可导入。
-  - 想测试微信登录、真机预览、定位、上传图片或发布：需要你自己的已注册微信小程序 AppID，且该 AppID 需绑定到你自己的 WorkBuddy 后端应用。
+  - 想测试微信登录、真机预览、上传图片或发布：需要你自己的已注册微信小程序 AppID，且该 AppID 需绑定到你自己的 WorkBuddy 后端应用。
 
 ### 2. 克隆与安装依赖
 
@@ -380,7 +382,7 @@ module.exports = {
 - `miniprogram/app.js`：`globalData.appName`
 - `miniprogram/pages/index/index.json` 与 `index.wxml`：页面标题与品牌名
 - `miniprogram/pages/profile/profile.js`、`profile.wxml`：关于文案与品牌说明
-- `miniprogram/pages/detail/detail.js`：分享标题 `【飞熊羽毛球】...` 以及地图来源标识 `src` / `webapp.*`
+- `miniprogram/pages/detail/detail.js`：分享标题 `【飞熊羽毛球】...`
 - `project.config.json`：`projectname`、`description`
 - 代码内的小程序名/包名标识：`miniprogram/package.json`
 
@@ -399,12 +401,12 @@ Logo 文件为 `miniprogram/assets/brand-logo.png`（240×240 PNG，用于首页
   - 用户私有目录（`cloud.storage.userPath`）：个人头像 `avatars/`。
 - 数据库保存的是对象存储路径（`cover_path`、`logo_path`、`avatar_path`），展示时通过 `resolveSignedUrls` 换取签名 URL 渲染。替换存储实现时请同时修改读写两端。
 
-### 地图坐标与第三方导航
+### 球馆地址与第三方导航
 
-- `wx.chooseLocation` 与 `wx.openLocation` 使用腾讯/微信地图标准的 **GCJ-02** 坐标。
-- 首页距离计算基于经纬度直线距离，不等于实际路程时间。
-- 高德链接直接传 `coordinate=gcj02`；百度链接先通过 `utils/format.js` 的 `gcj02ToBd09` 转换坐标，避免偏移。
-- 微信小程序不能直接拉起第三方地图 App，因此高德和百度采用“复制链接 → 去浏览器打开”的方式实现，代码中已通过弹窗明确告知用户。
+- 小程序不采集位置、不存球馆经纬度，`venues` 表只保存球馆名称、详细地址与行政区；`database/schema.sql` 已不含坐标列。从旧版本升级的线上库如果仍保留 `latitude` / `longitude` 列，代码不会读取或写入，可忽略或自行执行 `ALTER TABLE public.venues DROP COLUMN ...` 清理。
+- 首页不再做距离计算与距离排序，改为城市 + 关键词 + 日期筛选，并按开场时间排序。
+- 详情页点击「复制地址」调用 `wx.setClipboardData` 写入球馆文字地址，用户可粘贴到高德 / 百度 / 腾讯地图等第三方 App 中搜索并导航；`wx.setClipboardData` 属于剪贴板隐私接口，需在隐私保护指引中声明（已包含在剪贴板用途中）。
+- 第三方导航的路线与到达时间以地图 App 实际规划为准。
 
 ---
 
@@ -421,19 +423,23 @@ npm test
 
 改完页面后，在开发者工具里重新编译并至少检查：
 
-- 首页搜索、日期筛选、定位开关；
+- 首页搜索、城市选择、日期与快捷筛选；
 - 登录态切换（`getApp().resetSession()` / `resetProfile()` 缓存清理）；
 - 一个群主账号发布活动，另一个普通账号报名、满员候补、取消递补；
 - 群主确认收款后取消，检查是否生成 `pending_offline` 对账记录，并在标记退还后正确销账。
 
 ### 发布上线清单
 
-1. 在 `project.config.json` 或本地私有配置中换成正式 AppID。
-2. 配置好微信公众平台服务器域名白名单、`app.json` 的 `permission` 与 `requiredPrivateInfos`。
-3. 在微信公众平台「设置 → 服务内容声明 → 用户隐私保护指引」中如实填写：位置信息、相册选图、头像昵称（`UserInfo`）、用户发布内容等用途。根目录的 `.wbapp_*.privacy.json` 是 WorkBuddy 侧用途清单，不能替代微信后台配置。
-4. 确认云数据库已上线到生产环境、RLS 策略开启、演示数据（`is_demo`）按需清理。
-5. 在微信开发者工具执行「上传」前，确认已执行 `npm run build:npm` 且主包小于 2MB。
-6. 在小程序后台提交代码审核与发布。
+当前正式 AppID 为 `wx29cc3554089aa70c`（已写入 `project.config.json`），云后端为 `wbapp_kOyAuxy7R5Pcefx35oTiRx`。备案通过后按下面顺序完成：
+
+1. **request 合法域名**：在微信公众平台「开发管理 → 开发设置 → 服务器域名」把 `https://mp-api.app.workbuddy.host` 加入 request 合法域名。云 SDK 走 `wx.request`，不配置会在体验版/正式版报 `url not in domain list`，登录与所有数据请求都会失败。
+2. **用户隐私保护指引**（设置 → 服务内容声明）：如实填写相册选图、头像昵称（`UserInfo`）、剪贴板、用户发布内容等用途（当前版本已不用位置接口，无需声明位置信息）。根目录 `.wbapp_*.privacy.json` 是 WorkBuddy 侧用途清单，不能替代微信后台配置。
+3. **服务类目与微信认证**：添加与业务匹配的类目（运动健身 / 工具等），确认账号已完成微信认证；含球局、俱乐部等用户发布内容时，审核可能要求 UGC / 社交类目资质。
+4. **位置相关配置**：当前版本不调用任何位置 / 地图接口（无 `wx.getLocation`、`wx.chooseLocation`、`wx.openLocation`），`app.json` 无 `requiredPrivateInfos` 与 `permission` 声明，因此无需在「开发管理 → 接口设置」申请地理位置接口，隐私指引中也无需声明位置信息。首页按城市、关键词与日期筛选并按开场时间排序；发布活动时手动填写球馆名称与地址；详情页可复制地址跳转第三方地图 App。
+5. **AppID 绑定云应用**：在 WorkBuddy 小程序应用卡片预览右上角点「分享」→「绑定已有小程序」扫码授权，再发体验版验证登录；云登录用 `wx.login` 的 code + 当前 AppID 换取会话，未绑定会登录失败。
+6. **云数据库**：6 张表与 RLS 已开启；上线前按需清理 `is_demo` 演示数据。
+7. **内容安全**：提交前已用 `miniprogram/utils/content-check.js` 做本地敏感词与违规引流拦截（活动名/说明、俱乐部名/简介、昵称/简介、报名备注）。本地词库无法替代微信机器审核，正式规模化运营建议在服务端接入 `security.msgSecCheck` / `mediaCheckAsync`。
+8. 上传前执行 `npm run build:npm && npm test`，确认主包小于 2MB（当前约 0.58 MB），再在 WorkBuddy 预览面板或小程序后台提交体验版 / 正式版审核。
 
 > 涉及在线支付功能的扩展：当前代码库已删除 `utils/payment.js` 和全部在线支付参数。若未来要接回在线支付，必须由服务端统一下单并校验支付回调，不能靠前端点击把 `pay_status` 改成 `paid`；同时还要评估虚拟支付类目、商户号资质、iOS 支付通道及原路退款资金链路。
 
@@ -504,7 +510,7 @@ git push -u origin main
 
 - **UGC 内容安全**：当前代码未接入微信文本/图片内容安全检测（如 `security.msgSecCheck`、`security.mediaCheckAsync`）。公开上线前建议对活动标题、简介、昵称等接入内容安全审核，并按平台要求设置类目与投诉入口。
 - **线下交易纠纷**：平台不经手资金、不校验真实到账，仅做信息撮合与对账标记，应在用户规则中明确提示球友核验群主身份、谨慎私下转账。
-- **位置与导航**：距离仅为直线估算，导航以第三方地图实际规划为准。
+- **球馆地址与导航**：小程序不采集、不保存经纬度，球馆地址由群主手动填写，可能不准确；复制到第三方地图 App 后的路线与到达时间以地图实际规划为准。
 
 ---
 
@@ -516,8 +522,8 @@ git push -u origin main
 **2. 编译报 `module '@tencent-ai/workbuddy-cloud-sdk/miniprogram.js' is not defined` 或找不到模块？**  
 通常是 `miniprogram/miniprogram_npm` 未生成或不在正确位置。进入 `miniprogram/` 执行 `npm ci && npm run build:npm`，然后重启开发者工具编译。
 
-**3. 模拟器里定位失败或距离不准？**  
-开发者工具模拟器的定位坐标可以在模拟器面板手动设置；真机上需要用户在系统设置和微信授权弹窗中都允许位置权限。拒绝授权后仍可浏览列表，只是不按距离排序。
+**3. 为什么没有距离排序、地图选点和导航按钮？**  
+当前上架版本不采集用户地理位置，已移除定位、地图选点、地图标记与坐标存储，也因此不需要申请地理位置接口权限。首页改按城市、关键词与日期筛选并按开场时间排序；发布活动时手动填写球馆名称和详细地址；活动详情页提供「复制地址」，粘贴到地图 App 即可查看路线。
 
 **4. 上传图片报「图片大小不能超过 8MB」或上传失败？**  
 先确认已登录（上传接口要求存在 `session.user`）。再检查图片是否超过 8MB、云存储桶权限是否允许登录用户写入、真机/正式版是否配置了存储域名白名单。
