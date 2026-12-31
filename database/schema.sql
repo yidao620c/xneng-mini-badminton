@@ -1,5 +1,5 @@
 -- 飞熊羽毛球 - WorkBuddy Cloud Service (PostgreSQL) 建库迁移脚本
--- 说明：包含 6 张核心表、1 个名额统计视图、RLS 策略、列级最小权限授权与 7 个事务 RPC。
+-- 说明：包含 6 张核心表、1 个名额统计视图、RLS 策略、列级最小权限授权、8 个前端可调用的事务 RPC（另含 2 个内部函数）。
 -- 执行方式：通过 WorkBuddy 云服务数据库管理接口（exec_sql, mode=migrate）逐条执行。
 
 -- 1. 核心表（owner_id / user_id / created_by 均为 text，与 auth.uid() 返回类型一致）

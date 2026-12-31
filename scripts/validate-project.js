@@ -130,24 +130,26 @@ pass.push(`WXML 表达式与标签配对检查完成（共 ${wxmlFiles.length} �
 
 // 用小程序模块解析规则加载最终 miniprogram_npm 产物并挂载所有 Page/App/Component 定义
 const npmDir = path.join(srcRoot, 'miniprogram_npm');
-['@tencent-ai/workbuddy-cloud-sdk/miniprogram.js', '@tencent-ai/workbuddy-analytics/index.js'].forEach((rel) => {
+const npmArtifacts = ['@tencent-ai/workbuddy-cloud-sdk/miniprogram.js', '@tencent-ai/workbuddy-analytics/index.js'];
+npmArtifacts.forEach((rel) => {
   if (!fs.existsSync(path.join(npmDir, rel))) errors.push(`npm 构建产物缺失: miniprogram_npm/${rel}`);
 });
 
 const originalResolve = Module._resolveFilename;
 Module._resolveFilename = function (request, parent, isMain, options) {
   if (request.startsWith('@tencent-ai/')) {
-    const rel = request.replace(/^@tencent-ai\//, '');
-    const parts = rel.split('/');
-    const pkgName = `${parts[0]}/${parts[1]}`;
-    const sub = parts.slice(2).join('/');
-    const base = path.join(npmDir, pkgName);
+    // 与小程序运行时一致：npm 包只从 miniprogram_npm 解析（@tencent-ai/<包名>[/子路径]），不回落到 node_modules
+    const [, pkgName, ...subParts] = request.split('/');
+    const base = path.join(npmDir, '@tencent-ai', pkgName);
+    const sub = subParts.join('/');
     const candidates = sub
       ? [path.join(base, `${sub}.js`), path.join(base, sub, 'index.js')]
       : [path.join(base, 'index.js'), path.join(base, 'miniprogram.js')];
-    for (const c of candidates) {
-      if (fs.existsSync(c)) return c;
-    }
+    const resolved = candidates.find((c) => fs.existsSync(c));
+    if (resolved) return resolved;
+    const err = new Error(`miniprogram_npm 中找不到模块 '${request}'，请在 miniprogram/ 下执行 npm ci && npm run build:npm`);
+    err.code = 'MODULE_NOT_FOUND';
+    throw err;
   }
   return originalResolve.call(this, request, parent, isMain, options);
 };
@@ -193,6 +195,10 @@ try {
   });
   require(path.join(srcRoot, 'components/login-banner/login-banner.js'));
   require(path.join(srcRoot, 'components/offline-pay-card/offline-pay-card.js'));
+  // 确认两个 npm 产物都被探针真正加载（app.js 引入埋点包时带 try/catch，加载失败不会抛出，这里兜底检查）
+  npmArtifacts.forEach((rel) => {
+    if (!require.cache[path.join(npmDir, rel)]) errors.push(`探针未从 miniprogram_npm 加载产物: ${rel}`);
+  });
   pass.push(`加载最终 miniprogram_npm 产物并注册 ${pagesRegistered.length} 个页面 + 2 个自定义组件成功`);
 } catch (e) {
   errors.push(`加载运行探针异常: ${e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e.message}`);

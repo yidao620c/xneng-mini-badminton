@@ -12,6 +12,8 @@ node_modules/
 *.genie
 *.miora
 .wbapp_*
+# 例外：根目录的隐私接口用途清单不含密钥，且被 scripts/validate-project.js 校验，需要入库
+!/.wbapp_*.privacy.json
 
 # 环境变量、私钥与上传密钥
 .env
